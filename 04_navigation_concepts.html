@@ -110,7 +110,7 @@
           <text class="d-sub" x="855" y="248" text-anchor="middle">決まった道で計算</text>
         </svg>
       </div>
-      <figcaption>図 1　Nav2 の中心の仕組み。矢印に付けた英語の名前は action の名前。点線の 2 つ（smoother_server・route_server）は、Quickstart の既定の behavior tree では呼ばれず、木にその節を書いたときに呼ばれる。位置の推定（<code>amcl</code>・<code>map_server</code>）と、全体の起動を受け持つ lifecycle manager は、図では省いた（3 節・6 節）。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
+      <figcaption>図 1　Nav2 の中心の仕組み。矢印に付けた英語の名前は action の名前。点線の 2 つ（smoother_server・route_server）は、Quickstart の既定の behavior tree では呼ばれず、木にその節を書いたときに呼ばれる。位置の推定（<code>amcl</code>。6 節）と地図を配る <code>map_server</code>（Quickstart の章の 6 節）、全体の起動を受け持つ lifecycle manager（3 節）は、図では省いた。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
     </figure>
     <div class="prose">
       <p>これらは、Quickstart の章の 6 節で <code>ros2 node list</code> に出てきた node である。このページのコマンドを試すには、Quickstart と同じシミュレーションを動かしておく。T1 で起動し、すぐに RViz で初期位置を与える（Quickstart の章の 3 節・4 節。遅れると移動の側の起動が打ち切られる）。<code># T1</code> は「1 つめのターミナルで実行する」という印で、<code>#</code> から後はコメントなので打たなくてよい（このページのほかのコマンドの箱でも同じ）。</p>
@@ -120,14 +120,14 @@ source /opt/ros/jazzy/setup.bash
 
 ros2 launch nav2_bringup tb3_simulation_launch.py headless:=False</code></pre>
     <div class="prose">
-      <p>このページの 2 節〜7 節のコマンドは、どれも 2 つめのターミナル（T2）で実行する。T2 を開いたら、2 節の最初の箱のとおり、最初に 1 回だけ <code>source /opt/ros/jazzy/setup.bash</code> を実行しておく。このページの表示は、apt で入れた Nav2 で取ったものである。Local Installation の章でビルドした Nav2 で起動した場合の表示は、確かめていない。</p>
+      <p>このページの 2 節〜7 節のコマンドは、どれも 2 つめのターミナル（T2）で実行する。T2 を開いたら、2 節の最初の箱のとおり、最初に 1 回だけ <code>source /opt/ros/jazzy/setup.bash</code> を実行しておく。このページの表示は、apt で入れた Nav2 で取ったものである。Local Installation の章でビルドした Nav2 で起動した場合の表示は、4 節の木の場所のほかは確かめていない。</p>
     </div>
   </section>
 
   <section aria-labelledby="s2">
     <h2 id="s2">2. ROS 2 の仕組み（1）: action</h2>
     <div class="prose">
-      <p><span class="term">action</span> は、時間のかかる仕事を別の node に頼む ROS 2 の仕組みである。頼む側を action client、受ける側を action server と呼ぶ。頼む内容（要求）を送ると、仕事の途中で経過（feedback）が届き、終わると結果（result）が返る。公式の文書の例では、ブルドーザーのショベルを持ち上げる仕事なら、要求は角度、途中経過は残りの角度、結果は成功か失敗と最後の角度になる。ナビゲーションなら、要求は目標の位置、途中経過は走った時間と目標までの距離、結果は成功したかどうかである。要求・途中経過・結果の型は、<code>.action</code> のファイルで決める。</p>
+      <p><span class="term">action</span> は、時間のかかる仕事を別の node に頼む ROS 2 の仕組みである。頼む側を action client、受ける側を action server と呼ぶ。頼む内容（要求）を送ると、仕事の途中で経過（feedback）が届き、終わると結果（result）が返る。公式の文書の例では、ブルドーザーのショベルを持ち上げる仕事なら、要求は角度、途中経過は残りの角度、結果は成功か失敗と最後の角度になる。Nav2 の目標の型（下の <code>NavigateToPose</code>）では、要求は目標の位置、途中経過は今の位置・走った時間・残りの距離・回復を試した回数など、結果は失敗の理由を表す番号（<code>error_code</code>。成功なら 0）である。成功したか失敗したかは、action の終わり方（<code>SUCCEEDED</code>・<code>ABORTED</code> など）でも分かる。要求・途中経過・結果の型は、<code>.action</code> のファイルで決める。</p>
       <p>Nav2 は、ROS 1 の頃のナビゲーションより action を多く使い、仕事によっては手軽に頼める topic の口が無いものもある。そのため、Nav2 を使う開発者にとって、action は特に大事な仕組みである。</p>
       <p>プログラムから頼むときは、頼んだ結果を「後で受け取る約束」（future）として受け取る。C++ の <code>std::future</code> と同じ考え方で、結果が出るまで待ってもよいし、待たずにほかの処理を進め、ときどき終わったかを確かめてもよい。途中経過と結果は、関数を登録しておいて呼んでもらう（コールバック）こともできる。どちらの受け取り方でも、頼む側の node を動かし続けて（spin して）、届いたものを処理させる必要がある。action を頼むプログラムの書き方は、後の章（Python から Nav2 に指示を出す章。準備中）で扱う。</p>
       <p>Nav2 では、いちばん上の入り口が <code>NavigateToPose</code> という action で、bt_navigator が受ける。bt_navigator は、さらに各サーバーの小さな action を呼んで、経路の計算・経路の追従・困ったときの動きを頼む。それぞれの <code>.action</code> の型は、<code>nav2_msgs</code> というパッケージにある。</p>
@@ -179,7 +179,7 @@ Action clients: 2
 Action servers: 1
     /controller_server</code></pre>
       <div class="prose">
-        <p><code>/navigate_to_pose</code> は <code>bt_navigator</code> が受け（<code>Action servers</code>）、<code>/follow_path</code> は <code>controller_server</code> が受ける。<code>/follow_path</code> を頼んでいる側（<code>Action clients</code>）は、bt_navigator が behavior tree を進めるために使う node である。RViz の「Nav2 Goal」も、この <code>/navigate_to_pose</code> に目標を送っている。表示は RViz を起動しない形で取ったもので、RViz を起動していれば、RViz の node も <code>Action clients</code> に加わる。</p>
+        <p><code>/navigate_to_pose</code> は <code>bt_navigator</code> が受け（<code>Action servers</code>）、<code>/follow_path</code> は <code>controller_server</code> が受ける。<code>/follow_path</code> を頼んでいる側（<code>Action clients</code>）は、bt_navigator が behavior tree を進めるために使う node である。RViz の「Nav2 Goal」も、RViz の Nav2 の panel を通して、この <code>/navigate_to_pose</code> に目標を送っている。表示は RViz を起動しない形で取ったもので、RViz を起動していれば、panel が作る node（<code>/rviz_navigation_dialog_action_client</code>）も <code>Action clients</code> に加わるはずである（<code>nav2_rviz_plugins</code> のソースから。画面を出した形では確かめていない）。</p>
       </div>
     </div>
   </section>
@@ -189,13 +189,13 @@ Action servers: 1
     <div class="prose">
       <p><span class="term">lifecycle node</span>（managed node とも呼ぶ）は、起動と終了の手順を、決まった状態の移り変わりとして持つ ROS 2 の node である。起動や終了の順番が毎回同じになるので、動きを予測しやすく、製品として使うときや不具合を調べるときにも、プログラムを整理しやすい。詳しくは ROS 2 の <a href="https://design.ros2.org/articles/node_lifecycle.html">設計の文書</a>にある。</p>
       <ul>
-        <li><strong>unconfigured</strong>: 起動した直後。コンストラクタだけが動いた状態である。コンストラクタには、通信の準備や parameter（node が外から受け取る設定の値。起動時にファイルで与えることが多い）の読み込みを書かない決まりになっている。</li>
+        <li><strong>unconfigured</strong>: 起動した直後。コンストラクタだけが動いた状態である。公式の文書は、コンストラクタに通信の準備や parameter（node が外から受け取る設定の値。起動時にファイルで与えることが多い）の読み込みを書かないこととしている。ただし、これは勧めで、Jazzy の Nav2 の中にも、コンストラクタで parameter を宣言して読むサーバー（<code>behavior_server</code> など）がある。</li>
         <li><strong>inactive</strong>: 設定の段階（<code>on_configure()</code>）を経た状態。parameter・通信の口を準備し、安全が大事なシステムでは、使うメモリもここで確保しておく。</li>
         <li><strong>active</strong>: 動き出す段階（<code>on_activate()</code>）を経た状態。通信の口が働き、処理を始める。</li>
         <li><strong>finalized</strong>: 終わるときは、止める・片づける・終える段階を順に経て、ここに至る。</li>
       </ul>
       <p>Nav2 のサーバーは、どれも lifecycle node である。状態を順に進める役は、<span class="term">lifecycle manager</span> が受け持つ。Quickstart で見た <code>lifecycle_manager_localization</code> と <code>lifecycle_manager_navigation</code> がそれで、すべてを active にし終えると <code>Managed nodes are active</code> を出す。</p>
-      <p>Nav2 は、ROS 2 の lifecycle node を包んだ <code>nav2_util</code> の <code>LifecycleNode</code> を使う。これには、lifecycle manager との間の <span class="term">bond</span>（つながりを見張る仕組み）が入っている。active になったサーバーが落ちると、bond を通じて lifecycle manager が気づき、システム全体を止めて、大きな故障を防ぐ。</p>
+      <p>Nav2 は、ROS 2 の lifecycle node を包んだ <code>nav2_util</code> の <code>LifecycleNode</code> を使う。これには、lifecycle manager との間の <span class="term">bond</span>（つながりを見張る仕組み）が入っている。active になったサーバーが落ちて bond の知らせが途絶えると（既定では 4 秒）、lifecycle manager が気づき、受け持つすべてのサーバーを止めて片づけ（deactivate と cleanup）、一部が欠けたまま走り続けるのを防ぐ。既定では、そのあと 10 秒まで、落ちたサーバーが起動し直されて戻ってくるのを待ち、そろえば全体をもう一度起動する。サーバーを自動で起動し直すのは launch の側の仕事で（<code>use_respawn</code> の引数）、この引数は node を別々のプロセスで動かす形（<code>use_composition:=False</code>）でだけ効く。Quickstart の既定の形では、Nav2 の node が lifecycle manager も含めて 1 つのプロセス（<code>nav2_container</code>）にまとめられ、<code>use_respawn</code> も False なので、戻ってはこない。</p>
     </div>
 <pre class="cmd"><code># T2
 ros2 lifecycle get /amcl</code></pre>
@@ -221,7 +221,7 @@ ros2 param get /bt_navigator default_nav_to_pose_bt_xml</code></pre>
       <h4>期待する結果</h4>
 <pre class="out"><code>String value is: /opt/ros/jazzy/share/nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml</code></pre>
       <div class="prose">
-        <p><code>navigate_to_pose</code> の目標を受けたときに使う木の XML の場所である。名前のとおり、経路を計算し直しながら進み（replanning）、困ったら回復の動き（recovery）を試す木になっている。<code>less</code> などでこのファイルを開くと、木の形が XML で書かれているのが見える。Local Installation の章でビルドした Nav2 で起動した場合は、<code>~/nav2_ws/install</code> の下の同じ名前のファイルが表示される。</p>
+        <p><code>navigate_to_pose</code> の目標を受けたときに使う木の XML の場所である。名前のとおり、経路を計算し直しながら進み（replanning）、困ったら回復の動き（recovery）を試す木になっている。<code>less</code> などでこのファイルを開くと、木の形が XML で書かれているのが見える。Local Installation の章でビルドした Nav2 で起動した場合は、<code>~/nav2_ws/install</code> の下の同じ名前のファイルが表示される（作成時に、ビルドした Nav2 でも確かめた）。</p>
       </div>
     </div>
   </section>
@@ -252,14 +252,14 @@ String values are: ['spin', 'backup', 'drive_on_heading', 'assisted_teleop', 'wa
         <li><span class="term">planner</span>: 目標までの経路を計算する。代表的なのは、今の位置から目標までの経路と、空いている場所をくまなく回る経路（カバレッジ）である。全体の地図を表す global costmap と、そこに取り込んだセンサーの値を使う。</li>
         <li><span class="term">controller</span>: planner が計算した経路に沿って走るための速度の指令を、周期ごとに計算する（ROS 1 では local planner と呼ばれていた）。ロボットの周りを表す local costmap を使い、ロボットを少し先まで動かしたと仮定して、実際に走れる動きを選ぶものが多い。経路の追従のほか、充電台へのドッキング、エレベーターへの乗り込みなどの plugin も作れる。</li>
         <li><span class="term">smoother</span>: planner の経路を受け取り、ぎざぎざや急な向きの変化をならしたり、障害物から離したりして、よくした経路を返す。planner と別にしておくと、planner と smoother の組み合わせを変えたり、経路の一部だけをならしたりできる。</li>
-        <li><span class="term">behavior</span>: 主な用途は、困った状況から抜け出すための動き（recovery）。センサーの誤りで costmap が偽の障害物だらけになったら costmap を消す、動く障害物や下手な制御で動けなくなったら下がる・その場で回る、どうにもならなければ人に助けを求める、などである。behavior_server は、動きごとに別の action を出す（動きによって頼む内容が違うため）。また、controller_server の local costmap を受け取って使い、costmap を二重に持たないようにしている。recovery に限らず、costmap や tf のような重い資源を共有したい動きなら、何でも behavior_server に置ける。</li>
-        <li><span class="term">route</span>: 空いている場所を自由に探すのではなく、あらかじめ用意した道のグラフ（点とその間の向きのある辺）の上で、最もよい道順を計算する。車線、走ってよい場所、教えた道を繰り返す経路、街の道路などを表せる。route_server はほかのサーバーと違い、道順の計算は自分で行い、plugin は辺の採点やグラフのファイルの読み込みなどを受け持つ。</li>
+        <li><span class="term">behavior</span>: 主な用途は、困った状況から抜け出すための動き（recovery）。動く障害物や下手な制御で動けなくなったら下がる・その場で回る、どうにもならなければ人に助けを求める、などである。なお、センサーの誤りで costmap が偽の障害物だらけになったときに costmap を消す回復は、behavior_server の動きではなく、各 costmap が持つサービス（<code>clear_entirely_local_costmap</code> など）を behavior tree の節が呼んで行う。behavior_server は、動きごとに別の action を出す（動きによって頼む内容が違うため）。また、読み込んだ動きが要る costmap（local・global）を、それを計算するサーバーから topic で受け取って使い、costmap を二重に計算しないようにしている。recovery に限らず、costmap や tf のような重い資源を共有したい動きなら、何でも behavior_server に置ける。</li>
+        <li><span class="term">route</span>: 空いている場所を自由に探すのではなく、あらかじめ用意した道のグラフ（点とその間の向きのある辺）の上で、最もよい道順を計算する。車線、走ってよい場所、教えた道を繰り返す経路、街の道路などを表せる。route_server はほかのサーバーと違い、道順の計算は自分で行い、plugin は辺の採点・グラフのファイルの読み込み・道の上での操作（辺ごとに速度の上限を変える、決まった点に来たら合図を送る、など）を受け持つ。</li>
       </ul>
       <p>新しいアルゴリズムが要るときは、まず plugin として足すことを考える。今のサーバーの口で足りなければ、新しいサーバーとそれを呼ぶ BT の node を作ってもよく、どちらの場合も Nav2 のリポジトリそのものを書き換える必要は無い。</p>
     </div>
     <h3 id="s5-1">ロボットの外形（footprint）</h3>
     <div class="prose">
-      <p>costmap は、ロボットの外形（<span class="term">footprint</span>）を、半径 <code>robot_radius</code> の円か、点の並び <code>footprint</code> で表す多角形として持つ。円でないロボットは多角形にする。外形は <code>~/footprint</code> の topic で途中から変えることもでき、腕を伸ばした・荷物を載せたなど、形が変わったときに planner と controller が新しい形を使う。</p>
+      <p>costmap は、ロボットの外形（<span class="term">footprint</span>）を、半径 <code>robot_radius</code> の円か、点の並び <code>footprint</code> で表す多角形として持つ。<code>footprint</code> を正しい形で書けばそちらが使われ、書かなければ <code>robot_radius</code> の円になる。円でないロボットは多角形にする。外形は、costmap ごとの <code>footprint</code> という topic（Quickstart の形では <code>/local_costmap/footprint</code> と <code>/global_costmap/footprint</code>）に多角形を送って、途中から変えることもできる。腕を伸ばした・荷物を載せたなど、形が変わったときに使い、送った costmap と、その costmap の外形を使う部品は、新しい形で計算する。2 つの costmap は別々に外形を持つので、両方を変えるなら両方に送る。</p>
     </div>
 <pre class="cmd"><code># T2
 ros2 param get /local_costmap/local_costmap robot_radius</code></pre>
@@ -279,7 +279,7 @@ ros2 param get /local_costmap/local_costmap robot_radius</code></pre>
   <section aria-labelledby="s6">
     <h2 id="s6">6. 位置の推定</h2>
     <div class="prose">
-      <p>Nav2 が求めるのは、座標系（frame）の間の 2 つのつながりである。ROS の決まり <a href="https://www.ros.org/reps/rep-0105.html">REP 105</a> は、少なくとも <code>map</code> → <code>odom</code> → <code>base_link</code> → センサーの座標系、とつながった木を作ることを求めている。座標系どうしの時刻つきの位置関係は、ROS 2 の tf2 というライブラリで扱う（Quickstart の章の <code>tf</code> の topic）。</p>
+      <p>Nav2 が求めるのは、座標系（frame）の間の 2 つのつながりである。座標系の名前と意味は、ROS の決まり <a href="https://www.ros.org/reps/rep-0105.html">REP 105</a> が決めている（<code>map</code>・<code>odom</code>・<code>base_link</code> と、地球に固定した <code>earth</code>）。Nav2 の公式の文書はこれを、少なくとも <code>map</code> → <code>odom</code> → <code>base_link</code> → センサーの座標系、とつながった木を作ること、とまとめている（センサーの座標系は REP 105 の本文には無く、<code>base_link</code> の下にロボットに合わせて足すもの）。座標系どうしの時刻つきの位置関係は、ROS 2 の tf2 というライブラリで扱う（Quickstart の章の <code>tf</code> の topic）。</p>
     </div>
     <figure>
       <div class="diagram">
@@ -306,7 +306,7 @@ ros2 param get /local_costmap/local_costmap robot_radius</code></pre>
           <text class="d-sub" x="740" y="142" text-anchor="middle">URDF で決める</text>
         </svg>
       </div>
-      <figcaption>図 2　REP 105 の座標系の木。矢印の下は、そのつながりを配るもの。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
+      <figcaption>図 2　Nav2 の公式の文書がまとめる座標系の木（REP 105 の <code>map</code>・<code>odom</code>・<code>base_link</code> に、センサーの座標系を足したもの）。矢印の下は、そのつながりを配るもの。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
     </figure>
     <div class="prose">
       <ul>
@@ -329,7 +329,7 @@ At time 124.402000000
 - Rotation: in RPY (degree) [0.000, 0.000, -0.506]
 （中略）</code></pre>
       <div class="prose">
-        <p><code>tf2_echo</code> は、2 つの座標系の間の位置関係を 1 秒ごとに表示し続ける。<kbd>Ctrl</kbd>+<kbd>C</kbd> で止める。最初の <code>Waiting for transform</code> は、起動した直後でまだ tf を受け取れていないという意味で、すぐに表示が始まれば問題ない。<code>Translation</code> は位置のずれ（m）、<code>RPY</code> は向きのずれである。作成時は、初期位置として与えた (-2.0, -0.5) に近い値だった。<code>odom</code> の原点はロボットが出発した場所にあるので、<code>map</code> → <code>odom</code> は地図の上の出発した場所を表す。まだ動いていないので、これはロボットの今の位置ともほぼ同じになる。数値は、初期位置の与え方と AMCL の推定によって変わる。</p>
+        <p><code>tf2_echo</code> は、2 つの座標系の間の位置関係を 1 秒ごとに表示し続ける。<kbd>Ctrl</kbd>+<kbd>C</kbd> で止める。最初の <code>Waiting for transform</code> は、起動した直後でまだ tf を受け取れていないという意味で、すぐに表示が始まれば問題ない。<code>Translation</code> は位置のずれ（m）、<code>RPY</code> は向きのずれである。作成時は、初期位置として与えた (-2.0, -0.5) に近い値だった。このシミュレーションでは、<code>odom</code> の原点はロボットが出発した場所にあるので、<code>map</code> → <code>odom</code> は地図の上の出発した場所を表す。まだ動いていないので、これはロボットの今の位置ともほぼ同じになる。数値は、初期位置の与え方と AMCL の推定によって変わる。</p>
       </div>
     </div>
 <pre class="cmd"><code># T2
@@ -368,7 +368,7 @@ String values are: ['voxel_layer', 'inflation_layer']</code></pre>
     </div>
     <h3 id="s7-1">costmap filter</h3>
     <div class="prose">
-      <p>地図の画像に印を付けて、場所に応じて振る舞いを変えたいことがある。たとえば、立ち入り禁止の場所や、速度を落とす場所である。この印を付けた地図を filter mask と呼ぶ。<span class="term">costmap filter</span> は、filter mask を読んで、ロボットのいる場所に応じて costmap やロボットの振る舞いを変える layer の plugin である。立ち入り禁止・安全のための区域、速度の制限、倉庫で優先して通る道などに使える。</p>
+      <p>地図の画像に印を付けて、場所に応じて振る舞いを変えたいことがある。たとえば、立ち入り禁止の場所や、速度を落とす場所である。この印を付けた地図を filter mask と呼ぶ。<span class="term">costmap filter</span> は、filter mask を読んで、印に応じて costmap やロボットの振る舞いを変える layer の plugin である。Jazzy の Nav2 には次の 3 つがあり、keepout filter は印に従って costmap を書き換え（立ち入り禁止・安全のための区域。印の外をふさげば、倉庫で決まった道だけを通らせることもできる）、speed filter はロボットのいる場所の印に応じた速度の上限を topic で送り（controller_server が受け取って守る）、binary filter はロボットが印の場所に入ったかどうかを topic で知らせる。</p>
       <p>costmap のほかにも、地面の傾きを表す地図、3 次元の costmap（3 次元の経路の計算と衝突の判定が要る）、面の集まりで表す地図、機械学習で物を見つけて追う表し方などがある。</p>
     </div>
   </section>
@@ -376,10 +376,10 @@ String values are: ['voxel_layer', 'inflation_layer']</code></pre>
   <section aria-labelledby="s8">
     <h2 id="s8">8. 製品に組み込むなら</h2>
     <div class="prose">
+      <p>このページでは、目標を RViz から 1 つずつ手で与え、Nav2 の既定の設定（MPPI・NavFn・既定の behavior tree・AMCL）で動かした。製品では、手で与えた目標を製品の仕事の流れに置き換え、目標を出す側と設定を、次のように考える。</p>
       <ul>
-        <li><strong>手で与えた目標を、製品の仕事の流れに置き換える</strong>。このページでは、目標を RViz から 1 つずつ手で与え、Nav2 の既定の設定（MPPI・NavFn・既定の behavior tree・AMCL）で動かした。製品では、目標を出す側と設定を、次のように考える。</li>
         <li><strong>waypoint following と配車の役割分担を決める</strong>。公式の文書は、複数のロボットを動かすときの 2 つの考え方を挙げている。1 つは「ロボットは単純、全体の配車が賢い」形で、配車の側がロボットの位置・電池・今の仕事を見て仕事を割り当てる。この場合は <code>nav2_waypoint_follower</code> をそのまま製品に使え、1 回の依頼を 1 つの仕事（倉庫での 1 回のピッキング、1 周の巡回など）として扱う。もう 1 つは「ロボットが賢い、配車は単純」形で、ロボットの上の仕事の流れ（途中で電池を確かめて充電台へ戻る、など）を、<code>nav2_behavior_tree</code> で自分の behavior tree として作る。どちらがよいかは、ロボットの仕事・環境・使えるクラウドの資源で決まる。</li>
-        <li><strong>自分のロボットでも、REP 105 の座標系をそろえる</strong>。位置の推定に LIDAR を使うかどうかにかかわらず、<code>map</code> → <code>odom</code> → <code>base_link</code> → センサーの木を、決まりどおりに配る。そうすれば、コミュニティの位置の推定・odometry・SLAM をそのまま使える。</li>
+        <li><strong>自分のロボットでも、REP 105 の座標系をそろえる</strong>。位置の推定に LIDAR を使うかどうかにかかわらず、<code>map</code> → <code>odom</code> → <code>base_link</code> → センサーの木を、REP 105 の意味どおりに配る。そうすれば、コミュニティの位置の推定・odometry・SLAM をそのまま使える。</li>
         <li><strong>自分で作る node も lifecycle node にすることを考える</strong>。公式の文書は、使えるなら lifecycle node にするのがよいとしている。起動と終了の順番が決まる。Nav2 の <code>nav2_util</code> の <code>LifecycleNode</code> を使えば、bond も付く。</li>
         <li><strong>アルゴリズムは設定と plugin で替える</strong>。5 節のとおり、planner・controller などは設定で替えられ、足りなければ plugin やサーバーを足せる。Nav2 のリポジトリを分岐させて書き換える必要は無い。</li>
       </ul>
@@ -390,6 +390,7 @@ String values are: ['voxel_layer', 'inflation_layer']</code></pre>
     <h2 id="s9">次に読むもの・出典</h2>
     <div class="prose">
       <p>シミュレーションは、T1 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して止める（止め方と、止めるときに出るエラーの表示は、Quickstart の章の 7 節）。ここまでで、最初の一区切り（Quickstart → Local Installation → Navigation Concepts）が終わる。このページに出てきた用語は、<a href="glossary.html">用語集</a>にまとめてある。公式の文書には、このページの内容をまとめた動画（<a href="https://www.youtube.com/watch?v=QB7lOKp3ZDQ">Nav2 Academic Overview</a>、英語）もある。</p>
+      <p>サーバーの振る舞いの説明は、<code>ros-navigation/navigation2</code> の <code>jazzy</code> ブランチ（1.3.14 の 5 コミット後）のソースで確かめた。3 節の起動の打ち切りは <code>nav2_costmap_2d</code> の <code>costmap_2d_ros.cpp</code>（起動の時に座標系を待つ）と <code>nav2_planner</code> の <code>planner_server.cpp</code>、bond は <code>nav2_lifecycle_manager</code> の <code>lifecycle_manager.cpp</code>、<code>use_respawn</code> と <code>use_composition</code> は <code>nav2_bringup</code> の <code>tb3_simulation_launch.py</code> と <code>navigation_launch.py</code>、2 節の RViz は <code>nav2_rviz_plugins</code> の <code>goal_tool.cpp</code> と <code>nav2_panel.cpp</code>、5 節の behavior と footprint は <code>nav2_behaviors</code> の <code>behavior_server.cpp</code> と <code>costmap_2d_ros.cpp</code>、route は <code>nav2_route</code> の <code>route_server.cpp</code> などの plugin を読み込む部分、7 節の costmap filter は <code>nav2_costmap_2d</code> の <code>plugins/costmap_filters/</code> と <code>nav2_controller</code> の <code>controller_server.cpp</code> による。6 節の REP 105 の説明は、その本文に拠った。</p>
       <p>出典: Nav2 の公式の文書「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/">Navigation Concepts</a>」と、その下の「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/ros2/">ROS 2</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/behavior_trees/">Behavior Trees</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/navigation_servers/">Navigation Servers</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/state_estimation/">State Estimation</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/navigation_concepts/environmental_representation/">Environmental Representation</a>」（<a href="https://github.com/ros-navigation/docs.nav2.org/tree/b22554c/docs/getting_started/navigation_concepts">原稿</a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成して 1 つのページにまとめ、説明の追加（1 節の図と全体像、各節のコマンドとその読み方、lifecycle の状態の番号、8 節の組み立てなど）と省略（ROS 2 の古い版〈Eloquent から Foxy〉への移行の案内、HFSM による将来のナビゲーターの案など）を加えたもので、逐語の翻訳ではない。公式の画像と動画は使っておらず、図はこの教材で作った。</p>
     </div>
   </section>
