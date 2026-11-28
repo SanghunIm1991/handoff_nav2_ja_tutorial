@@ -14,7 +14,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | bind mount | bind〈結びつける〉＋ mount〈取り付ける〉 | 手元のフォルダを、Docker の container の中の別の場所に見せる仕組み。どちらから直しても同じファイルが変わる | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | blackboard | blackboard〈黒板〉 | behavior tree の節どうしが値を受け渡す共有の置き場。XML では `{path}` のように波かっこで書く | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | bond | bond〈きずな、結びつき〉 | Nav2 の lifecycle manager とサーバーの間のつながりを見張る仕組み。サーバーが落ちると、lifecycle manager がシステム全体を止める | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
-| bt_navigator | behavior tree ＋ navigator〈道案内をするもの〉 | 目標を `navigate_to_pose` の action で受け取り、behavior tree に沿って各サーバーに仕事を頼む Nav2 の node | [Navigation Concepts の 1 節](04_navigation_concepts.html#s1) |
+| bt_navigator | behavior tree ＋ navigator〈道案内をするもの〉 | 目標を `navigate_to_pose` などの action で受け取り、behavior tree に沿って各サーバーに仕事を頼む Nav2 の node | [Navigation Concepts の 1 節](04_navigation_concepts.html#s1) |
 | colcon | collective construction〈まとめて組み立てる〉の略 | 複数の ROS 2 のパッケージを、依存の順にまとめてビルドする道具 | [環境構築の 5 節](00_setup.html#s5) |
 | condition（BT の節） | condition〈条件〉 | behavior tree で、条件を確かめるだけの節。成り立てば SUCCESS、成り立たなければ FAILURE を返す | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | container（ROS 2） | container〈入れ物〉 | ROS 2 で、複数の node を 1 つのプロセスの中にまとめて動かす入れ物（component container）。Quickstart の launch file の既定では、Nav2 の node が `nav2_container` にまとめられる | [Quickstart の 6 節](01_quickstart.html#s6) |
@@ -62,6 +62,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | smoother | smoother〈なめらかにするもの〉 | Nav2 で、planner の経路のぎざぎざや急な向きの変化をならす部品 | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | stage | stage〈段階〉 | Dockerfile で、image を作る手順を区切った 1 つ 1 つ。前の stage の image に足していき、使う stage を選べる | [Dev Container の 4 節](03_devcontainer_guide.html#s4) |
 | static transform（固定の変換） | static〈動かない〉＋ transform〈変換〉 | 時間がたっても変わらない座標系どうしの関係（固定の変換）。`/tf_static` の topic で配る | [Setting Up Transformations の 3 節](07_setup_transforms.html#s3) |
+| subtree | sub〈下の〉＋ tree〈木〉 | behavior tree の中に、別の木をひとまとまりの部分（部分木）として入れたもの | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
 | systemd | system ＋ daemon の d | Ubuntu で、裏で動くプログラム（Docker Engine など）を起動・管理する仕組み | [Dev Container の 3-1 節](03_devcontainer_guide.html#s3-1) |
 | tf | transform〈変換〉の略 | 座標系どうしの位置関係。また、それを配る ROS 2 の仕組みと topic の名前 | [Quickstart の 1 節](01_quickstart.html#s1) |
 | tf2 | tf（transform）の 2 代め | ROS 2 で、座標系どうしの関係を木の形で持ち、任意の 2 つの座標系の間の変換を計算するライブラリ | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |

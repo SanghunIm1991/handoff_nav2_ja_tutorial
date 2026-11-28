@@ -32,7 +32,7 @@
     <ul>
       <li>Nav2 の公式の文書の <a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/">Nav2 Behavior Trees</a> の下にある、木の例のページ（<code>jazzy</code> 版の原稿、コミット <code>b22554c</code>。個々のページは 1 節の表と末尾の出典にある）を基に、日本語で説明し直したもの。逐語の翻訳ではない。出典とライセンスはページの末尾にある。</li>
       <li>ROS 2 Jazzy と Ubuntu 24.04（Windows の WSL2 を含む）を前提にする。<a href="05_nav2_behavior_trees.html">Nav2 Behavior Trees</a> の章（BT の読み方と、Nav2 に特有の節）を終えていることを前提にする。実習は、<a href="01_quickstart.html">Quickstart</a> の章のシミュレーションを使う。</li>
-      <li>期待する結果の出どころ: 3 節の表示は、作成時の環境（apt で入れた Nav2 1.3.14）で、画面を出さずに確かめたもの（初期位置は、RViz の代わりにコマンドで与えた）。ログの時刻・目標の ID・feedback の数値は、実行のたびに変わる。このページで読む木の XML は、公式の原稿の XML と、Jazzy の apt の版（1.3.14）に入っているファイルとで、節と値がすべて同じであることを確かめた。4 節〜7 節の木は動かしておらず、振る舞いの説明は、木の形と公式の説明から読んだものである。</li>
+      <li>期待する結果の出どころ: 3 節の表示は、作成時の環境（apt で入れた Nav2 1.3.14）で、画面を出さずに確かめたもの（初期位置は、RViz の代わりにコマンドで与えた）。ログの時刻・目標の ID・feedback の数値は、実行のたびに変わる。このページで読む木の XML は、公式の原稿の XML と、Jazzy の apt の版（1.3.14）に入っているファイルとで、節と値がすべて同じであることを確かめた。4 節〜7 節の木は動かしておらず、振る舞いの説明は、木の形と公式の説明、Jazzy の版の Nav2 のソースから読んだものである。</li>
     </ul>
   </aside>
 
@@ -69,7 +69,7 @@
       </table>
     </div>
     <div class="prose">
-      <p><strong>Navigate on Route Graph with Recovery の木について</strong>: 公式の <code>jazzy</code> 版の文書には載っているが、この木の XML は、Jazzy の apt の版（1.3.14）にも、Nav2 のソースの <code>jazzy</code> ブランチにも入っていない。木が使う節のうち <code>WouldARouteRecoveryHelp</code> も、Jazzy の版の節の一覧（<code>nav2_behavior_tree</code> の <code>nav2_tree_nodes.xml</code>）に無い。そのため、Jazzy では公式の形のままでは使えない見込みで（読み込んで確かめてはいない）、このページでは扱わない。中身は公式のページで読める。</p>
+      <p><strong>Navigate on Route Graph with Recovery の木について</strong>: 公式の <code>jazzy</code> 版の文書には載っているが、この木の XML は、Jazzy の apt の版（1.3.14）にも、Nav2 のソースの <code>jazzy</code> ブランチにも入っていない。木が使う節のうち <code>WouldARouteRecoveryHelp</code> も、Jazzy の版の節の一覧（<code>nav2_behavior_tree</code> の <code>nav2_tree_nodes.xml</code>）に無い。木が使うほかの節（<code>ComputeRoute</code> など）は Jazzy の一覧にもあり、route を計算するサーバーそのもの（Navigation Concepts の章の 5 節の route_server）も Jazzy にある。無いのはこの 1 つの節である。そのため、Jazzy では公式の形のままでは使えない見込みで（読み込んで確かめてはいない）、このページでは扱わない。中身は公式のページで読める。</p>
       <p>同じフォルダには、公式の原稿が説明していない木も 6 つ入っている（<code>navigate_w_replanning_time.xml</code>・<code>navigate_w_replanning_distance.xml</code>・<code>navigate_w_replanning_speed.xml</code>・<code>navigate_w_replanning_only_if_goal_is_updated.xml</code>・<code>navigate_w_replanning_only_if_path_becomes_invalid.xml</code>・<code>navigate_w_recovery_and_replanning_only_if_path_becomes_invalid.xml</code>）。名前は、経路を計算し直すきっかけ（時間・距離・速さ・目標の更新・経路が無効になったとき）を表している。このページでは中身を扱わないが、XML を開けば、これまでに見た節の組み合わせで読める。</p>
       <p><strong>名前の決まり</strong>: 経路を計算し・追う木では、経路を追う節は <code>controller_id</code> に <code>FollowPath</code>、経路を計算する節は <code>planner_id</code> に <code>GridBased</code> という名前を使う（実際には、<code>…Selector</code> の節を通して渡す）。これは、Navigation Concepts の章の 5 節で見たとおり、Quickstart の既定の設定で controller のサーバーと planner のサーバーに登録したやり方の名前で、中身は MPPI と NavFn である。公式の原稿は、木に書くやり方の名前を、DWB のようなアルゴリズムの名前ではなく、方式や役目を表す名前（<code>FollowPath</code>・<code>GridBased</code>）にしておくと、木やアプリを書く人がアルゴリズムの細部を気にせずに済む、と説明している。</p>
     </div>
@@ -101,7 +101,7 @@
       <ul>
         <li><code>RateController hz="0.333"</code>: 経路の計算を、約 3 秒に 1 回にする（既定の木は 1 秒に 1 回）。</li>
         <li><code>{goals}</code>: bt_navigator が受け取った位置の並びが入る blackboard の変数。既定の木の <code>{goal}</code>（1 つの目標）に当たる。</li>
-        <li><code>RemovePassedGoals</code>: ロボットが、並びの先頭（次に向かう経由点）から <code>radius</code>（0.7 m）以内に入ったら、その経由点を並びから取り除き、<code>{goals}</code> に書き戻す。Configuration Guide の説明では、近づいた点のほか、最近通り過ぎた点も取り除く。公式の原稿は、通り過ぎた経由点を通る経路を、この先も計算し直し続けないためだと説明している。原稿の文章は「0.5 以内」と書いているが、XML の値は 0.7 である（0.5 は、この節の <code>radius</code> の既定値）。</li>
+        <li><code>RemovePassedGoals</code>: 並びの先頭（次に向かう経由点）から順に、ロボットから <code>radius</code>（0.7 m）以内にある経由点を取り除き、<code>{goals}</code> に書き戻す。判断に使うのは、tick した時点のロボットと経由点との直線の距離だけで、並びが最後の 1 つ（最終の目標）になったら、それ以上は取り除かない（Jazzy の版の Nav2 のソースで確かめた）。公式の文書の <a href="https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/">Configuration Guide</a>（Nav2 の各サーバーや behavior tree の各節の設定を、1 つずつ説明した部分）は、この節が「最近通り過ぎた点」も取り除くと書いているが、Jazzy の版には、通り過ぎたかどうかを見分ける処理は無い。公式の原稿は、通り過ぎた経由点を通る経路を、この先も計算し直し続けないためだと説明している。原稿の文章は「0.5 以内」と書いているが、XML の値は 0.7 である（0.5 は、この節の <code>radius</code> の既定値）。</li>
         <li><code>ReactiveSequence</code>: 子を順に tick するが、tick のたびに先頭の子から確かめ直す（4 節の図 1 の見張りの枝で、条件を毎回見張る使い方を詳しく見る）。ここでは、経路を計算する前に、必ず通った経由点を取り除く。</li>
         <li><code>ComputePathThroughPoses</code>: 残った経由点を順に通って最後の目標へ着く経路を計算し、<code>{path}</code> に書く。既定の木の <code>ComputePathToPose</code> に当たる。</li>
         <li>2 つめの子の <code>Sequence</code>: 経路の計算が失敗したときの立て直しで、既定の木と同じく、役に立ちそうな失敗なら global costmap を消す。公式の原稿は、ここに別の planner のやり方を試す、といった立て直しを足せると書いている。</li>
@@ -189,9 +189,9 @@ Goal finished with status: SUCCEEDED</code></pre>
 [component_container_isolated-6] [INFO] [1795871518.426590410] [bt_navigator]: Goal succeeded</code></pre>
       <div class="prose">
         <p><code>number_of_poses_remaining</code> は、まだ残っている位置の数である。最初は 2 で、走り始めてから約 3 秒の feedback で 1 に減った。そのときロボットは (-0.96, -0.57) にいて、1 つめの経由点 (-0.5, -0.5) まで約 0.47 m だった。<code>RemovePassedGoals</code> が、経由点の 0.7 m 以内に入ったロボットを見て、経由点を並びから取り除いたのである。<code>distance_remaining</code>（最後の目標までの残りの道のり。最初の feedback では 0 だった。まだ経路が無いためと読める）は、このとき約 1.5 m だった。</p>
-        <p>経由点から 0.7 m 以内に入ったのは、もう少し前だったはずである。それでも約 3 秒の時点で減ったのは、<code>RemovePassedGoals</code> が <code>RateController hz="0.333"</code> の下にあり、約 3 秒ごとの経路の計算のときにしか tick されないためと読める（木の形からの読みで、Nav2 のソースでは確かめていない）。最後の目標は取り除かれず、<code>number_of_poses_remaining</code> は終わりまで 1 のままだった。T1 の <code>through 2 poses</code> は、2 つの位置を受け取ったという表示である。作成時の環境では、目標を受け付けてから約 6 秒で <code>SUCCEEDED</code> になり、回復は 1 回も起きなかった（feedback の <code>number_of_recoveries</code> が 0 のまま）。</p>
-        <p><code>number_of_poses_remaining</code> が 1 に減る時刻や位置は、ロボットの動きによって本文と違いうる。違ったときは、減った直後の feedback の <code>current_pose</code> と、1 つめの経由点 (-0.5, -0.5) との距離を比べる（0.7 m 以内か、すでに通り過ぎているか）。</p>
-        <p><code>SUCCEEDED</code> にならなかったときや、もう一度試すときは、Quickstart の章の 7 節のとおりに止めて、3-1 節から起動し直す。目標に着いた後のロボットは (0.5, -0.5) の近くにいるので、同じ座標を送り直すと、経由点はロボットの後ろになる。</p>
+        <p>経由点から 0.7 m 以内に入ったのは、もう少し前だったはずである。それでも約 3 秒の時点で減ったのは、<code>RemovePassedGoals</code> が <code>RateController hz="0.333"</code> の下にあり、約 3 秒ごとの経路の計算のときにしか tick されないためである（<code>RateController</code> は、周期がたつまで、新しく子を tick しない。子が動いている間は続けて tick する。Nav2 のソースで確かめた）。最後の目標は、<code>RemovePassedGoals</code> が最後の 1 つを取り除かない作りなので（2 節）、<code>number_of_poses_remaining</code> は終わりまで 1 のままだった。T1 の <code>through 2 poses</code> は、2 つの位置を受け取ったという表示である。作成時の環境では、目標を受け付けてから約 6 秒で <code>SUCCEEDED</code> になり、回復は 1 回も起きなかった（feedback の <code>number_of_recoveries</code> が 0 のまま）。</p>
+        <p><code>number_of_poses_remaining</code> が 1 に減る時刻や位置は、ロボットの動きによって本文と違いうる。違ったときは、減った直後の feedback の <code>current_pose</code> と、1 つめの経由点 (-0.5, -0.5) との距離が 0.7 m 以内であることを確かめる。feedback は数百個流れるので、減った箇所は、ターミナルの画面を遡るか、ターミナルの検索の機能で <code>number_of_poses_remaining: 1</code> を探して見つける。</p>
+        <p><code>SUCCEEDED</code> にならなかったときや、もう一度試すときは、T2 の表示が続いていれば T2 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して止め（<code>ros2 action send_goal</code> は、<kbd>Ctrl</kbd>+<kbd>C</kbd> で目標の取り消しを送ってから終わる）、Quickstart の章の 7 節のとおりに T1 も止めて、3-1 節から起動し直す。目標に着いた後のロボットは (0.5, -0.5) の近くにいるので、同じ座標を送り直すと、経由点はロボットの後ろになる。</p>
       </div>
     </div>
     <div class="prose">
@@ -207,7 +207,7 @@ Goal finished with status: SUCCEEDED</code></pre>
     </div>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 820 320" role="img" aria-label="Pause Near Goal-Obstacle の木の見張りの部分。上に ReactiveSequence（MonitorAndFollowPath）があり、tick のたびに左の子から確かめる。左の子は PathLongerOnApproach で、目標の手前 3 m で新しい経路が前の 2 倍より長くなったら子を tick する。その子の SequenceWithMemory は、制御を取り消して止まり、5 秒待つ。右の子は FollowPath で、経路を追い、失敗したら local costmap を消す。">
+        <svg viewBox="0 0 820 320" role="img" aria-label="Pause Near Goal-Obstacle の木の見張りの部分。上に ReactiveSequence（MonitorAndFollowPath）があり、tick のたびに左の子から確かめる。左の子は PathLongerOnApproach で、経路で測って目標まで 3 m を切ったところで、新しい経路が前の 2 倍より長くなったら子を tick する。その子の SequenceWithMemory は、制御を取り消して止まり、5 秒待つ。右の子は FollowPath で、経路を追い、失敗したら local costmap を消す。">
           <rect class="d-box" x="190" y="20" width="440" height="56" rx="4"/>
           <text class="d-name" x="206" y="44">ReactiveSequence（MonitorAndFollowPath）</text>
           <text class="d-sub" x="206" y="66">tick のたびに左の子から確かめる</text>
@@ -219,7 +219,7 @@ Goal finished with status: SUCCEEDED</code></pre>
 
           <rect class="d-box" x="30" y="110" width="320" height="76" rx="4"/>
           <text class="d-name" x="46" y="134">PathLongerOnApproach</text>
-          <text class="d-sub" x="46" y="156">目標の手前 3 m で、新しい経路が</text>
+          <text class="d-sub" x="46" y="156">経路で目標まで 3 m を切り、新しい経路が</text>
           <text class="d-sub" x="46" y="176">前の 2 倍より長いと、子を tick</text>
 
           <rect class="d-box" x="470" y="110" width="320" height="76" rx="4"/>
@@ -240,7 +240,7 @@ Goal finished with status: SUCCEEDED</code></pre>
     <div class="prose">
       <ul>
         <li><strong><code>ReactiveSequence</code></strong>（XML の名前は <code>MonitorAndFollowPath</code>）: 子を順に tick するが、tick のたびに先頭の子から確かめ直す（Nav2 Behavior Trees の章の 5-3 節の <code>ReactiveFallback</code> と同じく、条件を毎回見張る形）。そのため、左の見張りの子が <code>SUCCESS</code> を返さない限り、右の <code>FollowPath</code> は tick されない。公式の原稿は、この見張りの枝を、ロボットに見張らせたいことを利用者が書き足すための場所として作ったと説明している。</li>
-        <li><strong><code>PathLongerOnApproach</code></strong>（decorator）: 新しく計算した経路を、前の経路と比べる。目標まで <code>prox_len</code>（3.0 m）以内に近づいたところで、新しい経路が前の経路の <code>length_factor</code>（2.0）倍より長くなっていたら、子を tick する。そうでなければ子を tick せずに <code>SUCCESS</code> を返し、右の <code>FollowPath</code> がそのまま進む。</li>
+        <li><strong><code>PathLongerOnApproach</code></strong>（decorator）: 同じ目標へ計算し直した経路を、前に計算した経路と比べる。前の経路の全長（その経路を計算したときのロボットの位置から、目標まで）が <code>prox_len</code>（3.0 m）を下回っていて、新しい経路が前の経路の <code>length_factor</code>（2.0）倍より長くなっていたら、子を tick する。目標が変わった直後の 1 回めは比べない。そうでなければ子を tick せずに <code>SUCCESS</code> を返し、右の <code>FollowPath</code> がそのまま進む。</li>
         <li><strong>子の <code>SequenceWithMemory</code></strong>: <code>CancelControl</code> で controller のサーバーの仕事を取り消してロボットを止め、<code>Wait</code> で 5 秒待つ。<code>SequenceWithMemory</code> は、前回どの子まで終えたかを覚えていて、次の tick では続きの子から始める <code>Sequence</code> である。</li>
       </ul>
       <p>公式の原稿は、結末を 2 つに分けて説明している。</p>
@@ -248,7 +248,13 @@ Goal finished with status: SUCCEEDED</code></pre>
         <li><strong>待つ間に障害物が去った</strong>: planner が短い経路を計算し直すので、<code>PathLongerOnApproach</code> が <code>SUCCESS</code> を返し、<code>FollowPath</code> が短い経路で進む。</li>
         <li><strong>障害物が去らない</strong>: 待ち時間が過ぎると、長い経路（回り道）で目標へ向かう。</li>
       </ul>
-      <p>公式のページには、この 2 つの結末の動画と、木の全体の図がある（このサイトには転載していない）。待ち時間（<code>Wait</code> の <code>wait_duration</code>）・「目標の手前」の距離・「長くなった」の倍率は、XML の値を書き換えれば、現場に合わせて変えられる。</p>
+      <p>2 つの結末は、<code>PathLongerOnApproach</code> の作りから、次のように生まれる（Nav2 のソースで確かめた）。</p>
+      <ul>
+        <li><strong>待つ間に去った場合</strong>: 子が待っている間も、この節は tick のたびに条件を確かめ直す。比べる相手は、障害物が現れる前の短い経路のままである。planner が短い経路を計算し直すと、もう「2 倍より長い」とは判定されないので、<code>SUCCESS</code> を返し、5 秒を待ち終える前でも <code>FollowPath</code> が短い経路で進む。</li>
+        <li><strong>去らない場合</strong>: 待ちを終えると、この節は比べる相手を、そのときの回り道の経路に置き換える。次に計算した経路も同じ回り道なので「2 倍より長い」とは判定されず、<code>SUCCESS</code> を返して回り道を進む。</li>
+      </ul>
+      <p>
+      <p>公式のページには、この 2 つの結末の動き（GIF）と、木の全体の図、デモの動画がある（このサイトには転載していない）。待ち時間（<code>Wait</code> の <code>wait_duration</code>）・「目標の手前」の距離・「長くなった」の倍率は、XML の値を書き換えれば、現場に合わせて変えられる。</p>
     </div>
   </section>
 
@@ -279,7 +285,7 @@ Goal finished with status: SUCCEEDED</code></pre>
         <li><code>IsPathValid</code> は、今の経路の上に障害物が無ければ <code>SUCCESS</code> を返す。</li>
       </ul>
       <p>裏返すと、<strong>経路が無効になった・目標が変わった・10 秒たった</strong>のどれかが起きたときだけ、経路を計算し直す。この確かめは <code>RateController hz="2.0"</code> の下にあり、1 秒に 2 回行われる。経路を追う部分と回復の順番は既定の木と同じだが、4 節の木と同じく <code>WouldA…RecoveryHelp</code> の確かめは無く、失敗の理由によらず立て直しと回復を試す。</p>
-      <p>公式の原稿は、この木の利点を述べていないので、ここからは教材としての見方である。経路をいつも計算し直すと、計算のたびに経路が少しずつ変わり、ロボットの動きが揺れることがありうる。この木は、経路が使えるうちは同じ経路を使い続け、それでも 10 秒ごとには計算し直して、新しく見えてきた近道も拾う。その代わり、既定の木（1 秒ごとに計算し直す）に比べると、近道が空いたといった状況の変化を拾うのが、最大で 10 秒ほど遅れうる。計算の軽さと動きの安定を取るか、変化に応じる速さを取るかで選ぶ。</p>
+      <p>公式の原稿は、6 回までやり直すことや文脈ごとの回復は説明しているが、計算し直すのを要るときだけにする利点は説明していないので、ここからは教材としての見方である。経路をいつも計算し直すと、計算のたびに経路が少しずつ変わり、ロボットの動きが揺れることがありうる。この木は、経路が使えるうちは同じ経路を使い続け、それでも 10 秒ごとには計算し直して、新しく見えてきた近道も拾う。その代わり、既定の木（1 秒ごとに計算し直す）に比べると、近道が空いたといった状況の変化を拾うのが、最大で 10 秒ほど遅れうる。計算の軽さと動きの安定を取るか、変化に応じる速さを取るかで選ぶ。</p>
     </div>
   </section>
 
@@ -309,8 +315,8 @@ Goal finished with status: SUCCEEDED</code></pre>
 &lt;/PipelineSequence&gt;</code></pre>
     <div class="prose">
       <ul>
-        <li><code>GoalUpdater</code>（decorator）: topic <code>goal_update</code>（設定 <code>goal_updater_topic</code> の既定値。公式の Tutorials では <code>/goal_update</code> と書く。この設定は XML の属性ではなく、Configuration Guide の <code>GoalUpdater</code> のページでは、属性とは別の Parameters の節に載っている。どこに書くかは確かめていない）で新しい位置を受け取っていたら、それを <code>{updated_goal}</code> に書き、子の <code>ComputePathToPose</code> の目標にする。受け取っていなければ、元の目標（<code>{goal}</code>）のままにする。経路の計算は 1 秒に 1 回で、そのたびに最新の位置を目標にする。</li>
-        <li><code>TruncatePath</code>: 計算した経路の終わりから、目標までの距離が <code>distance</code>（1.0 m）より近い部分を切り落とす。ロボットは、止まったときも、ついて行く相手から少なくとも 1 m 離れていられる。公式の原稿は、相手のいる場所（costmap では障害物として埋まっていることが多い）へ向かって経路を計算するときの、不自然な動きを和らげる効果も挙げている。</li>
+        <li><code>GoalUpdater</code>（decorator）: topic <code>goal_update</code> で新しい位置を受け取っていたら、それを <code>{updated_goal}</code> に書き、子の <code>ComputePathToPose</code> の目標にする。受け取っていなければ、元の目標（<code>{goal}</code>）のままにする。経路の計算は 1 秒に 1 回で、そのたびに最新の位置を目標にする。topic の名前は、XML の属性ではなく、木を動かす node の parameter <code>goal_updater_topic</code> で変えられ、無ければ <code>goal_update</code> を使う（Jazzy の版のソースで確かめた。parameter をどの設定のファイルのどこに書くかは確かめていない）。公式の Tutorials は <code>/goal_update</code> と書くが、Quickstart のように名前空間を付けずに動かすなら、同じ topic である。</li>
+        <li><code>TruncatePath</code>: 計算した経路の終わりから、目標までの距離が <code>distance</code>（1.0 m）より近い部分を切り落とす。切り詰めた経路の最後の向きは、元の目標（相手）の方へ向けてある（Configuration Guide の説明）ので、ロボットは相手の方を向いて止まる。公式の原稿は、これでロボットは止まったときも相手から少なくとも 1 m 離れていられると説明している。ただし、controller は経路の終わりから一定の距離（Quickstart の設定では 0.25 m）以内に入れば着いたとみなすので、止まる位置は、1 m ちょうどではなく、その幅で前後しうる（確かめていない）。公式の原稿は、相手のいる場所（costmap では障害物として埋まっていることが多い）へ向かって経路を計算するときの、不自然な動きを和らげる効果も挙げている。</li>
         <li><code>KeepRunningUntilFailure</code>（decorator）: 子が <code>SUCCESS</code> を返しても、<code>RUNNING</code> に置き換えて、子を tick し続ける。経路の終わりに着いても木は終わらない。</li>
       </ul>
       <p>そのため、この木は、目標を取り消されるか、新しい目標で置き換えられるまで動き続ける。回復の部分も無いので、経路の計算や追従が失敗すると、そのまま木の全体が失敗する。製品で使うなら、ついて行く相手を見失ったときにどうするかを、木の外（アプリ）で決めておく必要がある。</p>
@@ -321,9 +327,9 @@ Goal finished with status: SUCCEEDED</code></pre>
   <section aria-labelledby="s7">
     <h2 id="s7">7. Odometry Calibration：正方形を走って odometry を測る</h2>
     <div class="prose">
-      <p>ロボットに、1 辺 2 m の正方形を左回り（反時計回り）に 3 周させる木である。<code>Repeat num_cycles="3"</code> の下の <code>Sequence</code> に、<code>DriveOnHeading</code>（今の向きのまま、<code>dist_to_travel</code> の 2.0 m を <code>speed</code> の 0.2 m/s で進む）と <code>Spin</code>（<code>spin_dist</code> の 1.570796 ラジアン、つまり 90 度回る）の組が 4 つ並んでいる。どちらも behavior のサーバーの仕事で、経路の計算も目標も使わない。<code>Spin</code> の <code>is_recovery="false"</code> は、回復としてではなく、ふつうの仕事として回ることを表す。</p>
-      <p>公式の原稿は、これを odometry（車輪の回転などから推定した自分の動き）の正確さを測る簡単な実験と位置づけ、odometry に関わる parameter を調整するたびに繰り返して、質を上げるのに使えると説明している。たとえば、走り終えた後に、ロボットが実際に出発点へ戻ったかと、odometry が示す位置とを比べる。</p>
-      <p>この木は、ロボットの周りに 2 m 四方より広い空きが要る。Quickstart の世界は、初期位置の近くに柱が並んでいるので、そのままでは柱に当たりうる（作成時は試していない）。試すなら、空いた場所の世界を用意するか、実機を広い場所に置いて使う。Nav2 Behavior Trees の章の 4-4 節と同じく、<code>navigate_to_pose</code> の目標の <code>behavior_tree</code> の欄にこの木のファイルの場所を書けば走らせられるはずである（確かめていない）。木は目標の位置を使わないので、ロボットは送った位置へは向かわず、その場から正方形を描き始める。</p>
+      <p>ロボットに、1 辺 2 m の正方形を左回り（反時計回り）に 3 周させる木である。<code>Repeat num_cycles="3"</code> の下の <code>Sequence</code> に、<code>DriveOnHeading</code>（今の向きのまま、<code>dist_to_travel</code> の 2.0 m を <code>speed</code> の 0.2 m/s で進む）と <code>Spin</code>（<code>spin_dist</code> の 1.570796 ラジアン、つまり 90 度回る）の組が 4 つ並んでいる。どちらも behavior のサーバーの仕事で、経路の計算も目標も使わない。<code>Spin</code> の <code>is_recovery="false"</code> は、この回転を回復の回数（3 節で見た feedback の <code>number_of_recoveries</code> の元になる値）に数えない、という指定である（既定は true で、回復の部分の <code>Spin</code> は数える）。<code>DriveOnHeading</code> の <code>time_allowance="12"</code> は制限時間（秒）で、2 m を 0.2 m/s で進むのにかかる 10 秒に余裕を足してあり、超えると失敗する。</p>
+      <p>公式の原稿は、これを odometry（車輪の回転などから推定した自分の動き）の正確さを測る簡単な実験と位置づけ、odometry に関わる parameter を調整するたびに繰り返して、質を上げるのに使えると説明している。この教材からの例を挙げると、走り終えた後に、ロボットが実際に出発点へ戻ったかと、odometry が示す位置とを比べる。</p>
+      <p>この木は、出発点から前と左へ、2 m 四方より広い空きが要る。behavior のサーバーの <code>DriveOnHeading</code> と <code>Spin</code> は、少し先（既定で 2 秒先）までの動きを local costmap で確かめ、ぶつかりそうならロボットを止めて失敗を返す（どちらも Nav2 のソースで確かめた）。この木には回復の部分が無いので、そのときは木の全体が失敗して終わる。Quickstart の世界は、初期位置の近くに柱が並んでいるので、そのままでは途中で止まって失敗する見込みである（作成時は試していない）。試すなら、空いた場所の世界を用意するか、実機を広い場所に置いて使う。Nav2 Behavior Trees の章の 4-4 節と同じく、<code>navigate_to_pose</code> の目標の <code>behavior_tree</code> の欄にこの木のファイルの場所を書けば走らせられるはずである（確かめていない）。木は目標の位置を使わないので、ロボットは送った位置へは向かわず、その場から正方形を描き始める。</p>
     </div>
   </section>
 
@@ -332,8 +338,9 @@ Goal finished with status: SUCCEEDED</code></pre>
     <div class="prose">
       <ul>
         <li><strong>用意された木を部品として使う</strong>。このページの木の多くは、既定の木の一部を差し替えたものだった。製品の木を作るときも、近い木を選び、違いの部分（見張りの枝、経路を計算し直す条件、目標の差し替えなど）を組み合わせる。たとえば、ゴールの前で待つ見張りの枝を、経由点を回る木に入れることも考えられる（確かめていない）。組み合わせた木は、Nav2 Behavior Trees の章の 4 節のように、目標の <code>behavior_tree</code> の欄で試してから既定にする（<code>navigate_through_poses</code> の目標にも、同じ欄がある）。</li>
-        <li><strong>既定の木を設定で決める</strong>。2 つの action の既定の木は、bt_navigator の parameter の <code>default_nav_to_pose_bt_xml</code>・<code>default_nav_through_poses_bt_xml</code> で決める（空なら、このページで見た <code>nav2_bt_navigator</code> の木を使う）。どの木で動いているかが設定のファイルで分かるように、製品ではこちらを使う。</li>
+        <li><strong>既定の木を設定で決める</strong>。2 つの action の既定の木は、bt_navigator の parameter の <code>default_nav_to_pose_bt_xml</code>・<code>default_nav_through_poses_bt_xml</code> で決める（空なら、<code>nav2_bt_navigator</code> の木のうち、<code>navigate_to_pose</code> は <code>navigate_to_pose_w_replanning_and_recovery.xml</code>、<code>navigate_through_poses</code> は <code>navigate_through_poses_w_replanning_and_recovery.xml</code> を使う）。どの木で動いているかが設定のファイルで分かるように、製品ではこちらを使う。</li>
         <li><strong>経由点の回り方を選ぶ</strong>。<code>navigate_through_poses</code> は、経由点を通る経路を計算して追う action で、この木には経由点ごとに仕事を挟む節は無い。経由点ごとに止まって仕事（写真を撮る・荷を受け取るなど）をしたいなら、Navigation Concepts の章の 5 節の waypoint following が、各地点の仕事を plugin で差し込める仕組みになっている。</li>
+        <li><strong>経由点の <code>radius</code> を速さに見合わせる</strong>。2 節で見たとおり、<code>RemovePassedGoals</code> は約 3 秒ごとにしか tick されず、その時点の距離だけで判断する。Quickstart の設定の最大の速さ（0.5 m/s）なら、3 秒で最大 1.5 m 進み、半径 0.7 m の円（直径 1.4 m）を、tick と tick の間に通り抜けうる。そうなると経由点は取り除かれず、経路はその経由点へ戻る形で計算し直されうる（木とソースからの読みで、確かめていない）。経由点を使うなら、<code>radius</code> を、速さと経路を計算し直す周期に見合う大きさにする。</li>
         <li><strong>終わらない木の止め方を決める</strong>。Follow Dynamic Point のように取り消すまで終わらない木を使うなら、アプリの側で、いつ取り消すか・相手を見失ったらどうするかを決めておく。</li>
         <li><strong>使う版の木を確かめる</strong>。Route Graph の木のように、公式の文書にあっても、使っている版に入っていない木や節がある。木を採り入れる前に、使う版の <code>behavior_trees/</code> と節の一覧（<code>nav2_tree_nodes.xml</code>）にあるかを確かめる。</li>
       </ul>
@@ -345,7 +352,7 @@ Goal finished with status: SUCCEEDED</code></pre>
     <div class="prose">
       <p>このページで、公式の文書の Getting Started の範囲は終わりである。この後は、自分のロボットに Nav2 を組み込むための設定（First-Time Robot Setup Guide）へ進む。最初は <a href="07_setup_transforms.html">Setting Up Transformations</a> の章で、座標系どうしの関係（tf）の書き方を見る。このページに出てきた用語は、<a href="glossary.html">用語集</a>にまとめてある。</p>
       <p>出典: Nav2 の公式の文書の木の例のページ「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/nav_through_poses_recovery/">Navigate Through Poses</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/nav_to_pose_and_pause_near_goal_obstacle/nav_to_pose_and_pause_near_goal_obstacle/">Navigate To Pose and Pause Near Goal-Obstacle</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/nav_to_pose_with_consistent_replanning_and_if_path_becomes_invalid/">Navigate To Pose With Consistent Replanning And If Path Becomes Invalid</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/follow_point/">Follow Dynamic Point</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/odometry_calibration/odometry_calibration/">Odometry Calibration</a>」「<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/trees/navigate_on_route_graph_w_recovery/">Navigate on Route Graph with Recovery</a>」（原稿: <a href="https://github.com/ros-navigation/docs.nav2.org/tree/b22554c/docs/getting_started/nav2_behavior_trees/trees">trees のフォルダ</a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。節の振る舞いの説明の一部は、同じコミットの Configuration Guide の各節のページ（<code>RemovePassedGoals</code>・<code>PathLongerOnApproach</code>・<code>DriveOnHeading</code>・<code>PathExpiringTimer</code>・<code>GlobalUpdatedGoal</code>・<code>IsPathValid</code>・<code>GoalUpdater</code>・<code>TruncatePath</code>）と「<a href="https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/configuring_bt_navigator/">Behavior-Tree Navigator</a>」の設定の説明、Tutorials の「<a href="https://docs.nav2.org/jazzy/tutorials/general_tutorials/navigation2_dynamic_point_following/navigation2_dynamic_point_following/">Dynamic Object Following</a>」（<code>/goal_update</code> の topic）に拠った。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成し、説明の追加（1 節の一覧と Jazzy の版との照合、3 節の実習、5 節の条件の読み方、8 節など）と省略（Navigate on Route Graph with Recovery の木の中身、木の全体の XML、原稿の図・GIF・動画）を加えたもので、逐語の翻訳ではない。</p>
-      <p>2 節・5 節・6 節の XML の抜粋は、上の公式の原稿の木の例のページに載っている XML の一部を取り出したもので、6 節では属性の一部を「…」で省いた（Jazzy の apt の版 1.3.14 の <code>nav2_bt_navigator</code> の木のファイルと、節と値が同じであることを確かめた）。<code>RemovePassedGoals</code> の <code>radius</code> の既定値（0.5）は、同じ版の <code>nav2_behavior_tree</code> の節の一覧 <code>nav2_tree_nodes.xml</code> から読んだ。</p>
+      <p>2 節・5 節・6 節の XML の抜粋は、上の公式の原稿の木の例のページに載っている XML の一部を取り出したもので、6 節では属性の一部を「…」で省いた（Jazzy の apt の版 1.3.14 の <code>nav2_bt_navigator</code> の木のファイルと、節と値が同じであることを確かめた）。<code>RemovePassedGoals</code> の <code>radius</code> の既定値（0.5）は、同じ版の <code>nav2_behavior_tree</code> の節の一覧 <code>nav2_tree_nodes.xml</code> から読んだ。<code>RemovePassedGoals</code>・<code>RateController</code>・<code>PathLongerOnApproach</code>・<code>Spin</code> の節と <code>DriveOnHeading</code> の behavior の振る舞いは、Nav2 のソース（<code>ros-navigation/navigation2</code> の <code>jazzy</code> ブランチ。タグ 1.3.14 と、これらのファイルは同じ）で確かめた。</p>
       <p>公式の画像は使っておらず、図はこの教材で作った。</p>
     </div>
   </section>
