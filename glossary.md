@@ -20,6 +20,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | condition（BT の節） | condition〈条件〉 | behavior tree で、条件を確かめるだけの節。成り立てば SUCCESS、成り立たなければ FAILURE を返す | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | container（ROS 2） | container〈入れ物〉 | ROS 2 で、複数の node を 1 つのプロセスの中にまとめて動かす入れ物（component container）。Quickstart の launch file の既定では、Nav2 の node が `nav2_container` にまとめられる | [Quickstart の 6 節](01_quickstart.html#s6) |
 | container（Docker） | container〈入れ物〉 | image を元に動かす、ほかから切り離された環境。中のプログラムからは、自分だけの OS があるように見える | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
+| contextual recovery | contextual〈その場の状況に応じた〉＋ recovery〈回復〉 | behavior tree で、経路の計算や追従が失敗したとき、その失敗に合った立て直し（global costmap を消す・local costmap を消す）をその場で試すこと | [Nav2 Behavior Trees の 5 節](05_nav2_behavior_trees.html#s5) |
 | control（BT の節） | control〈制御〉 | behavior tree で、複数の子をどの順に tick するかを決める節（`PipelineSequence`・`RecoveryNode` など） | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | controller | controller〈制御するもの〉 | Nav2 で、planner の経路に沿って走るための速度の指令を、周期ごとに計算する部品。local costmap を使う | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | costmap | cost〈費用。ここでは危険の度合い〉＋ map〈地図〉 | ロボットがぶつかる危険の大きさを、地図のマスごとに表したもの。Nav2 はこれを見て経路を考える | [Quickstart の 3 節](01_quickstart.html#s3) |
