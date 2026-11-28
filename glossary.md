@@ -17,10 +17,11 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | bond | bond〈きずな、結びつき〉 | Nav2 の lifecycle manager とサーバーの間のつながりを見張る仕組み。サーバーが落ちると、lifecycle manager が受け持つサーバーをすべて止めて片づけ、落ちたサーバーが起動し直されて戻れば、全体をもう一度起動する | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
 | bt_navigator | behavior tree ＋ navigator〈道案内をするもの〉 | 目標を `navigate_to_pose` などの action で受け取り、behavior tree に沿って各サーバーに仕事を頼む Nav2 の node | [Navigation Concepts の 1 節](04_navigation_concepts.html#s1) |
 | colcon | collective construction〈まとめて組み立てる〉の略 | 複数の ROS 2 のパッケージを、依存の順にまとめてビルドする道具 | [環境構築の 5 節](00_setup.html#s5) |
+| collision_monitor | collision〈衝突〉＋ monitor〈見張るもの〉 | Nav2 の node。ロボットに渡す直前の速度の指令を見て、ぶつかりそうなら速さを落としたり止めたりする | [Quickstart の 6 節](01_quickstart.html#s6) |
 | condition（BT の節） | condition〈条件〉 | behavior tree で、条件を確かめるだけの節。成り立てば SUCCESS、成り立たなければ FAILURE を返す | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | container（ROS 2） | container〈入れ物〉 | ROS 2 で、複数の node を 1 つのプロセスの中にまとめて動かす入れ物（component container）。Quickstart の launch file の既定では、Nav2 の node が `nav2_container` にまとめられる | [Quickstart の 6 節](01_quickstart.html#s6) |
 | container（Docker） | container〈入れ物〉 | image を元に動かす、ほかから切り離された環境。中のプログラムからは、自分だけの OS があるように見える | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
-| contextual recovery | contextual〈その場の状況に応じた〉＋ recovery〈回復〉 | behavior tree で、経路の計算や追従が失敗したとき、その失敗に合った立て直し（global costmap を消す・local costmap を消す）をその場で試すこと | [Nav2 Behavior Trees の 5 節](05_nav2_behavior_trees.html#s5) |
+| contextual recovery | contextual〈その場の状況に応じた〉＋ recovery〈回復〉 | behavior tree で、経路の計算や追従が失敗したとき、その失敗に合った立て直し（global costmap を消す・local costmap を消す）をその場で試すこと | [Nav2 Behavior Trees の 5-2 節](05_nav2_behavior_trees.html#s5-2) |
 | control（BT の節） | control〈制御〉 | behavior tree で、複数の子をどの順に tick するかを決める節（`PipelineSequence`・`RecoveryNode` など） | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | controller | controller〈制御するもの〉 | Nav2 で、planner の経路に沿って走るための速度の指令を、周期ごとに計算する部品。local costmap を使う | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | costmap | cost〈費用。ここでは危険の度合い〉＋ map〈地図〉 | ロボットがぶつかる危険の大きさを、地図のマスごとに表したもの。Nav2 はこれを見て経路を考える | [Quickstart の 3 節](01_quickstart.html#s3) |
@@ -35,12 +36,13 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | footprint | footprint〈足跡、設置面〉 | costmap が使うロボットの外形。半径 `robot_radius` の円か、点の並びの多角形で表す | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5-1) |
 | frame | frame〈枠組み〉 | 座標系。位置を測るときの原点と軸の向き。`map`・`odom`・`base_link` など、名前で区別する | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | future | future〈未来〉 | 頼んだ結果を「後で受け取る約束」として表すもの。結果が出るまで待つことも、待たずにほかの処理を進めることもできる | [Navigation Concepts の 2 節](04_navigation_concepts.html#s2) |
+| Gazebo | gazebo〈あずまや、見晴らし台〉 | ロボットと、ロボットが走る世界を計算で再現するシミュレーター。この教材では Harmonic という版を使う | [環境構築の 1 節](00_setup.html#s1) |
 | image | image〈像、写し〉 | Docker の container の元になる、ファイルとプログラムの一式 | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | IMU | Inertial Measurement Unit〈慣性計測装置〉の略 | 加速度と角速度（回る速さ）を測るセンサー。odometry の材料に使う | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | launch file | launch〈始動する〉＋ file〈ファイル〉 | どの node を、どの設定で起動するかを書いたファイル。`ros2 launch` で、書かれた node をまとめて起動する。Python・XML・YAML で書ける | [Quickstart の 2 節](01_quickstart.html#s2) |
 | layer | layer〈層〉 | costmap を作るために重ねる 1 枚 1 枚。地図・障害物・ふくらませた値などを、それぞれの plugin が取り込む | [Navigation Concepts の 7 節](04_navigation_concepts.html#s7) |
 | LIDAR | Light Detection And Ranging の略 | レーザーの光を周りに当て、跳ね返った光から距離を測るセンサー | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
-| lifecycle manager | lifecycle ＋ manager〈管理するもの〉 | Nav2 で、各サーバー（lifecycle node）の状態を順に進めて、起動と終了を受け持つ node | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
+| lifecycle manager | lifecycle ＋ manager〈管理するもの〉 | Nav2 で、各サーバー（lifecycle node）の状態を順に進めて、起動と終了を受け持つ node | [Quickstart の 3 節](01_quickstart.html#s3) |
 | lifecycle node | lifecycle〈一生、生涯〉＋ node | 起動と終了の手順を、unconfigured・inactive・active・finalized の状態の移り変わりとして持つ ROS 2 の node。managed node とも呼ぶ | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
 | locale | locale〈場所、地域〉 | 言語や文字の符号化など、地域ごとの設定。ROS 2 は UTF-8 の locale を前提にする | [環境構築の 3 節](00_setup.html#s3) |
 | mixin | mix in〈混ぜ込む〉 | colcon で、よく使うビルドの指定に名前を付けたもの（`release`・`ccache` など） | [Dev Container の 5 節](03_devcontainer_guide.html#s5) |
@@ -48,7 +50,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | odometry | odometry〈走った道のりを測ること〉 | 車輪の回転などから求めた、ロボットの移動量。ROS 2 では `odom` という名前の topic で流れることが多い | [Quickstart の 1 節](01_quickstart.html#s1) |
 | overlay | overlay〈上に重ねるもの〉 | 元からある環境（underlay）の上に重ねて読み込む workspace。同じ名前のパッケージは overlay のものが優先される | [Local Installation の 5 節](02_local_installation.html#s5) |
 | package.xml | package〈パッケージ〉＋ XML〈ファイルの書式〉 | ROS 2 のパッケージの名前・版・依存するものを書いたファイル。rosdep はこれを読んで、足りない依存を入れる | [Local Installation の 4-3 節](02_local_installation.html#s4-3) |
-| parameter | parameter〈媒介変数、設定の値〉 | node が外から受け取る設定の値。起動時にファイル（Nav2 では `nav2_params.yaml` など）で与えることが多い | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
+| parameter | parameter〈媒介変数、設定の値〉 | node が外から受け取る設定の値。起動時にファイル（Nav2 では `nav2_params.yaml` など）で与えることが多い | [Quickstart の 3 節](01_quickstart.html#s3) |
 | particle cloud | particle〈粒子〉＋ cloud〈雲〉 | AMCL が考えている「ロボットがいるかもしれない位置」の候補の集まり。RViz では小さな矢印の群れとして描かれる | [Quickstart の 4 節](01_quickstart.html#s4) |
 | planner | planner〈計画するもの〉 | Nav2 で、目標までの経路を計算する部品。global costmap を使う | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | plugin | plugin〈差し込むもの〉 | 実行時に読み込む部品のライブラリ。ROS 2 の pluginlib の仕組みで、Nav2 のサーバーや costmap の layer は、計算を plugin に任せる | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
@@ -56,7 +58,10 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | quaternion（四元数） | quaternion〈4 つ組。ラテン語の quaternio から〉 | 向き（回転）を x・y・z・w の 4 つの数で表す書き方。(0, 0, 0, 1) は回転していないことを表す | [Setting Up Transformations の 3-1 節](07_setup_transforms.html#s3-1) |
 | recovery | recovery〈回復〉 | 困った状況から抜け出すための動き。Nav2 では、costmap を消す・その場で回る・下がる・待つなどを、behavior tree の中で試す | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
 | REP | ROS Enhancement Proposal の略 | ROS の新しい機能や決まりを提案したり、利用者に情報を伝えたりする設計の文書。番号で呼ぶ。座標系の名前（REP 105）や単位と向き（REP 103）の決まりもその 1 つ | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
+| robot_state_publisher | robot〈ロボット〉＋ state〈状態〉＋ publisher〈配るもの〉 | ロボットの形（URDF）を読み、各部品の位置関係を tf として配る node | [Quickstart の 1 節](01_quickstart.html#s1) |
+| ROS_AUTOMATIC_DISCOVERY_RANGE | ROS ＋ automatic〈自動の〉＋ discovery〈見つけること〉＋ range〈範囲〉 | ROS 2 の環境変数。node がほかの node を探す範囲を決める。`LOCALHOST` にすると、その PC の中だけを探す | [Quickstart の 6 節](01_quickstart.html#s6) |
 | ROS_DOMAIN_ID | ROS ＋ domain〈領域〉＋ ID | ROS 2 の環境変数。同じ番号の node どうしだけがやり取りする | [Setting Up Transformations の 3-2 節](07_setup_transforms.html#s3-2) |
+| ros_gz_bridge | ROS ＋ gz（Gazebo）＋ bridge〈橋〉 | Gazebo と ROS 2 の間でデータを受け渡す node。Gazebo の値を ROS 2 の topic として出し、ROS 2 の速度の指令を Gazebo に渡す | [Quickstart の 1 節](01_quickstart.html#s1) |
 | rosdep | ROS ＋ dependency〈依存〉 | ソースのパッケージが必要とするほかのパッケージを調べ、apt でまとめて入れる道具 | [環境構築の 5 節](00_setup.html#s5) |
 | rosdep key | rosdep ＋ key〈鍵、見出しの名前〉 | パッケージが求めるものの名前（`package.xml` に書かれている）。rosdep が対応表で apt のパッケージの名前に置き換える | [Local Installation の 4-2 節](02_local_installation.html#s4-2) |
 | route | route〈道順〉 | Nav2 で、あらかじめ用意した道のグラフの上で道順を計算する部品（route_server） | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
@@ -78,6 +83,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | URDF | Unified Robot Description Format の略 | ロボットの形（部品の大きさとつながり方）を記述するファイルの書式 | [Quickstart の 8 節](01_quickstart.html#s8) |
 | use_sim_time | use simulation time〈シミュレーションの時刻を使う〉 | node が、シミュレーターの時計（`/clock`）を使うかどうかの設定 | [Quickstart の 8 節](01_quickstart.html#s8) |
 | vcstool | version control system〈版の管理の仕組み〉＋ tool〈道具〉 | 複数の Git のリポジトリを、一覧のファイルからまとめて取得する道具。コマンドは `vcs` | [環境構築の 5 節](00_setup.html#s5) |
+| velocity_smoother | velocity〈速度〉＋ smoother〈なめらかにするもの〉 | Nav2 の node。速度の指令の急な変化をならす | [Quickstart の 6 節](01_quickstart.html#s6) |
 | volume | volume〈巻、容量〉 | Docker の container の外に置かれ、container を消しても残る保存場所 | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | waypoint following | waypoint〈経由地〉＋ following〈たどること〉 | 複数の目的地を順に回る機能。各地点での仕事を plugin で差し込める | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5-2) |
 | workspace | workspace〈作業場〉 | ROS 2 のソースを置いてビルドするための決まった形のフォルダ。`src` にソースを置き、colcon が `build`・`install`・`log` を作る | [Local Installation の 2 節](02_local_installation.html#s2) |
