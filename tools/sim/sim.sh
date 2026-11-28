@@ -10,12 +10,13 @@
 #   initpose <x> <y>         位置の推定の側の完了を待って /initialpose を 1 回送り、移動の側の完了（または打ち切り）を待つ
 #   run <コマンド…>          作業フォルダの env.sh だけを読み込んだまっさらな環境で、コマンドを実行する
 #   stop                     launch.pid の PID に SIGINT を送り、止まるのを待って、残りのプロセスを表示する
+#   leftover <名前…>         名前（正規表現の部分）を含むプロセスが残っていないかを表示する（この道具と呼び出し元のシェルは除く）
 #
 # env.sh が無ければ、apt の ROS 2 Jazzy を読み込み、ROS_DOMAIN_ID=${SIM_DOMAIN_ID:-74}・LOCALHOST・
 # GZ_PARTITION=${SIM_PARTITION:-nav2sim}・GZ_IP=127.0.0.1 にして、ほかの ROS 2 と Gazebo のプロセスから分けたものを作る。
 set -u
 self=$(readlink -f "$0")
-[ $# -ge 2 ] || { sed -n '6,12p' "$self"; exit 2; }
+[ $# -ge 2 ] || { sed -n '6,13p' "$self"; exit 2; }
 dir=$(readlink -f "$1"); act=$2; shift 2
 mkdir -p "$dir"
 log=$dir/launch.log
@@ -30,6 +31,16 @@ export GZ_PARTITION=${SIM_PARTITION:-nav2sim}
 export GZ_IP=127.0.0.1
 ENV
 fi
+
+# 残りのプロセスを表示する。pgrep -f は、名前を含む呼び出し元のシェルのコマンドの行にも当たって「残りあり」と誤る
+# （2026-11-28、07 の確認で 2 回）ので、ps の一覧を先に取り、この道具とその祖先（呼び出し元のシェル）を除いてから探す。
+showleft() {  # $1: 拡張正規表現
+  local anc=" " p=$$ list
+  while [ "${p:-1}" -gt 1 ]; do anc="$anc$p "; p=$(awk '/^PPid:/{print $2}' "/proc/$p/status" 2>/dev/null); done
+  list=$(ps -eo pid=,args=)
+  list=$(printf '%s\n' "$list" | while read -r pid args; do case "$anc" in *" $pid "*) continue;; esac; case "$args" in *sim.sh*|"ps -eo"*) continue;; esac; printf '%s %s\n' "$pid" "$args"; done | grep -E -- "$1")
+  echo "${list:-残りのプロセスは無い}"
+}
 
 waitfor() {  # $1: 正規表現、$2: 秒。見つけた行を表示する
   timeout "${2:-180}" grep -m1 -E "$1" <(tail -n +1 -F "$log" 2>/dev/null)
@@ -75,6 +86,9 @@ case $act in
       echo "launch.pid の PID は、この道具で起動した ros2 launch として動いていない。何も送らない"
       rm -f "$dir/launch.pid"
     fi
-    pgrep -af "$leftover" | grep -vE "pgrep|$self" || echo "残りのプロセスは無い" ;;
-  *) sed -n '6,12p' "$self"; exit 2 ;;
+    showleft "$leftover" ;;
+  leftover)
+    [ $# -ge 1 ] || { echo "名前を 1 つ以上渡す"; exit 2; }
+    showleft "$(IFS='|'; echo "$*")" ;;
+  *) sed -n '6,13p' "$self"; exit 2 ;;
 esac
