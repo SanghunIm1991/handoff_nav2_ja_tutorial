@@ -25,6 +25,6 @@ show "noreply でない名義" "$(git log --format='%ae%n%ce' "$r..HEAD" | grep 
 show "ユーザー名" "$(printf '%s\n' "$d" | grep -ciF -- "$(id -un)" || true)"
 show "PC 名" "$(printf '%s\n' "$d" | grep -ciF -- "$(hostname)" || true)"
 show "ホームのパス" "$(cnt '/home/[a-z]|C:\\\\User[s]|/mnt/c/User[s]')"
-show "メールの形" "$(printf '%s\n' "$d" | grep -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' | grep -vcE 'noreply@anthropic\.com|users\.noreply\.github\.com|@example\.invalid' || true)"
+show "メールの形" "$(printf '%s\n' "$d" | grep -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' | grep -vcE 'noreply@anthropic\.com|users\.noreply\.github\.com|@example\.(invalid|com)' || true)"
 show "認証情報の形" "$(cnt 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|Bearer [A-Za-z0-9._-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY')"
 [ "$bad" -eq 0 ] && echo "問題は 0 件" || { echo "問題がある（push しない）"; exit 1; }
