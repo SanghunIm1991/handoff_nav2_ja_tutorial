@@ -36,7 +36,7 @@
 | 順 | ページ | ファイル | 元にする公式のページ | 主に当たる到達点 | 状態 |
 | --- | --- | --- | --- | --- | --- |
 | 7 | Setting Up Transformations | `07_setup_transforms.html` | First-Time Robot Setup Guide / Setting Up Transformations（と案内の 2 ページ） | 5 | レビュー済み（ユーザーの確認待ち） |
-| 8 | Setting Up The URDF | `08_setup_urdf.html` | 同 / Setting Up The URDF | 5 | 未着手 |
+| 8 | Setting Up The URDF | `08_setup_urdf.html` | 同 / Setting Up The URDF | 5 | 構成案と画面なしの確認まで（未執筆） |
 | 9 | Setting Up The SDF | `09_setup_sdf.html` | 同 / Setting Up The SDF - Gazebo | 5 | 未着手 |
 | 10 | Setting Up Odometry | `10_setup_odom_gz.html` | 同 / Setting Up Odometry - Gazebo | 5 | 未着手 |
 | 11 | Smoothing Odometry using Robot Localization | `11_setup_robot_localization.html` | 同 / Smoothing Odometry using Robot Localization | 5 | 未着手 |
@@ -47,7 +47,7 @@
 
 書く順番は Quickstart を先にし、HTML のページの器をそこで決める。読む順番は表のとおり環境構築が先。ROS 2 の基礎は独立したページを作らず、各ページで初めて使う場面で説明する（`CLAUDE.md` の「内容の方針」）。一区切りの後の範囲は、公式の原稿の `docs/.nav.yml` の並びを基本にし、到達点で過不足を見て、区切りごとにユーザーに確かめてこの表に足す（2026-11-28）。2 つめの区切りより後は、Configuration & Development を公式の順（First-Time Robot Setup Guide → Navigation Plugins → Configuration Guide → Tuning Guide → Simple Commander API）に進める予定で、Tutorials は関係する章の後に差し込む。
 
-今の状態（2026-11-29）: 最初の一区切りの 4 ページと Dev Container の章を Pages に載せた（push の状態は `git status` で確かめる）。Nav2 Behavior Trees は 2 ページに分けると決め（QA 表の 2026-11-28 の構成案の行）、1 枚め `05_nav2_behavior_trees.html` の実習（`behavior_tree` の欄で木を切り替える）を画面なしで確かめた（結果は QA 表の「Nav2 Behavior Trees の確認」の行、表示の控えは `notes/outputs/05_nav2_behavior_trees/` の `launch.log`・`goal_*.txt`）。`05_nav2_behavior_trees.html` を書き、2 回のレビューに対応した（QA 表の「Nav2 Behavior Trees のレビュー」の行）。シミュレーションを起動して確かめるときは `tools/sim/sim.sh`（`docs/verification_notes.md` の「起動して確かめる」）を使い、承認の一覧もその動作で書く。2 枚め `06_provided_behavior_trees.html` は、構成案を決め（下の「2 枚めの構成案」）、3 節の実習（`navigate_through_poses` に経由点を送る）を画面なしで確かめ（QA 表の「用意されている木の確認」の行、控えは `notes/outputs/06_provided_behavior_trees/`）、書き、2 回のレビューに対応した（QA 表の「用意されている木のレビュー」の行）。これで 2 つめの区切り（Getting Started の残り）を書き終えた。3 つめの区切り（First-Time Robot Setup Guide の 9 ページ）の範囲を決め、範囲と順番の表に足した（QA 表の 2026-11-28 の「3 つめの区切りの範囲」の行）。7 `07_setup_transforms.html` は、構成案を作り（下の「First-Time Robot Setup Guide の構成案」）、3 節の実習を画面なしで確かめ（QA 表の 07 の「確認」の行、控えは `notes/outputs/07_setup_transforms/`）、書き、2 回のレビューに対応した（QA 表の 07 の「レビュー」の行）。2026-11-28〜29 に、ユーザーの指示で 07 と 06 を Opus で精査した（主張を原稿・REP・Nav2 のソースに当て直し、通しのレビューにも対応した。QA 表の「精査」の行）。06 の誤りは、節の振る舞いを公式の説明のまま書き、Jazzy の版のソースで確かめていなかった所に集まっていた。2026-11-29 に、ユーザーの指示で 00〜05 も同じやり方で精査した（QA 表の 2026-11-29 の「05 以前のページを … 精査するか」の行から後）。04・05・01 を直して通しのレビューに対応し、02・03・00 は直すところが無かった。根拠の写しは `notes/sources/<ページ>/src_jazzy/`。同じ日のセッションのレビューとふり返りで、振る舞いの主張を `notes/sources/<ページ>/claims.md` の表にする手順（`docs/verification_notes.md` の「振る舞いの主張の一覧」）と、用語集の点検（`tools/glossary_check.py`。pre-commit の知らせ）を足した。次は、8 `08_setup_urdf.html` の構成案を作り、書きながら `claims.md` を作る（`sam_bot` を RViz で見るので、node の起動の承認が要る）。確認待ちの一覧と「Pages に載せた後に確かめること」には、ユーザーの印や指摘はまだ無い。
+今の状態（2026-11-29）: 最初の一区切りの 4 ページと Dev Container の章を Pages に載せた（push の状態は `git status` で確かめる）。Nav2 Behavior Trees は 2 ページに分けると決め（QA 表の 2026-11-28 の構成案の行）、1 枚め `05_nav2_behavior_trees.html` の実習（`behavior_tree` の欄で木を切り替える）を画面なしで確かめた（結果は QA 表の「Nav2 Behavior Trees の確認」の行、表示の控えは `notes/outputs/05_nav2_behavior_trees/` の `launch.log`・`goal_*.txt`）。`05_nav2_behavior_trees.html` を書き、2 回のレビューに対応した（QA 表の「Nav2 Behavior Trees のレビュー」の行）。シミュレーションを起動して確かめるときは `tools/sim/sim.sh`（`docs/verification_notes.md` の「起動して確かめる」）を使い、承認の一覧もその動作で書く。2 枚め `06_provided_behavior_trees.html` は、構成案を決め（下の「2 枚めの構成案」）、3 節の実習（`navigate_through_poses` に経由点を送る）を画面なしで確かめ（QA 表の「用意されている木の確認」の行、控えは `notes/outputs/06_provided_behavior_trees/`）、書き、2 回のレビューに対応した（QA 表の「用意されている木のレビュー」の行）。これで 2 つめの区切り（Getting Started の残り）を書き終えた。3 つめの区切り（First-Time Robot Setup Guide の 9 ページ）の範囲を決め、範囲と順番の表に足した（QA 表の 2026-11-28 の「3 つめの区切りの範囲」の行）。7 `07_setup_transforms.html` は、構成案を作り（下の「First-Time Robot Setup Guide の構成案」）、3 節の実習を画面なしで確かめ（QA 表の 07 の「確認」の行、控えは `notes/outputs/07_setup_transforms/`）、書き、2 回のレビューに対応した（QA 表の 07 の「レビュー」の行）。2026-11-28〜29 に、ユーザーの指示で 07 と 06 を Opus で精査した（主張を原稿・REP・Nav2 のソースに当て直し、通しのレビューにも対応した。QA 表の「精査」の行）。06 の誤りは、節の振る舞いを公式の説明のまま書き、Jazzy の版のソースで確かめていなかった所に集まっていた。2026-11-29 に、ユーザーの指示で 00〜05 も同じやり方で精査した（QA 表の 2026-11-29 の「05 以前のページを … 精査するか」の行から後）。04・05・01 を直して通しのレビューに対応し、02・03・00 は直すところが無かった。根拠の写しは `notes/sources/<ページ>/src_jazzy/`。同じ日のセッションのレビューとふり返りで、振る舞いの主張を `notes/sources/<ページ>/claims.md` の表にする手順（`docs/verification_notes.md` の「振る舞いの主張の一覧」）と、用語集の点検（`tools/glossary_check.py`。pre-commit の知らせ）を足した。8 `08_setup_urdf.html` は、構成案を作り（上の「8 枚め」）、node の起動の承認を得て画面なしで確かめた（QA 表の「08 の確認」の行、控えは `notes/outputs/08_setup_urdf/`）。次は、本文を書きながら `notes/sources/08_setup_urdf/claims.md` を作る。確認待ちの一覧と「Pages に載せた後に確かめること」には、ユーザーの印や指摘はまだ無い。
 
 ## 環境構築の構成案
 
@@ -177,6 +177,34 @@
 | 末尾 | 次のページ・出典・このページの用語 | — |
 
 書いたときに変えた点（2026-11-28）: 0 節の学習目標 3 は「自分で用意するのがどれか」ではなく「それぞれを誰が配るのか」にした（1 回めのレビューで、odometry をロボットの側の仕事から外して読める、と指摘されたため。QA 表の 07 の 1 回めの「レビュー」の行）。1 節の表は「何を足すと Nav2 に何が届くか」ではなく「すること」の列にした（8 以降の中身を確かめる前に、Nav2 に届くものまで書くと誤りうるため）。4 節では、REP 105 を 4 のページへ送るだけにせず、3 つの座標系の意味を 1 文ずつ書いた（3 つのつながりの説明を、その場で読めるようにするため）。3 節に、回転を入れた逆向きの実習（3-5 節）を足した（学習目標 1 の「回転」に対応する実習が無く、回転があると逆向きが符号の反転だけでは済まないことを確かめられなかったため。QA 表の精査の後の「レビュー」の行）。5 節に「1 つのつながりを配るのは 1 つだけにする」を足した。
+
+### 8 枚め: Setting Up The URDF（2026-11-29 に作った）
+
+元にする原稿: `urdf/setup_urdf.md`（476 行。`b22554c`）。照合に使うもの: `ros-navigation/navigation2_tutorials` の `jazzy`（`f3bd892`）の `sam_bot_description`（区切りの全部を終えた後の最終形）、`ros/robot_state_publisher` の `jazzy`（`d1b994d`、3.3.4。apt の版と同じ）、`ros/kdl_parser` の `jazzy`（`c6f0299`、2.11.0。apt の版と同じ）、入っている `joint_state_publisher` 2.4.3 のソース。写しは `notes/sources/08_setup_urdf/`。前提: 7 のページ（座標系の木・親と子・`/tf_static`・`tf2_echo`）。主に当たる到達点: 5。
+
+調べて分かったこと:
+- `robot_state_publisher` は、URDF の joint のうち固定（`fixed`）のものを `/tf_static` に配り、それ以外は `joint_states` を受けてから `/tf` に配る（`robot_state_publisher.cpp` の `addChildren`・`publishFixedTransforms`・`publishTransforms`。FLOATING は配らない）。読み込んだ URDF を `robot_description` の topic に transient local で出す（同 132〜135 行・213 行）。回る joint（`continuous`）の車輪は、`joint_states` が来ないと tf が出ない（2026-11-29 に確かめた。QA 表の「08 の確認」の行）。`joint_states` の時刻が「前に配った時刻＋配る間隔」より古いものは捨てる（同 334〜340 行。時刻が 0 の `ros2 topic pub` では tf が出なかった）。
+- `joint_state_publisher` は、固定でない joint の値を `joint_states` に出す。URDF は `robot_description` の topic から受け取る（`joint_state_publisher.py` の 402〜409 行・425 行）。
+- 根の link に慣性があると、`kdl_parser` は警告を出すだけで、止まらない（`kdl_parser.cpp` の 186〜193 行）。原稿が慣性を `base_footprint` に置くのはこの警告を避けるため。
+- 原稿の `package.xml` の `<exec_depend>rviz</exec_depend>` は、ROS 2 の名前では `rviz2`（最終形の `package.xml` の 16 行）。`colcon build` は通るが、rosdep で依存を入れるときに解決できない（`rosdep resolve rviz` は「no rosdep rule」。2026-11-29 に確かめた）。
+- 最終形の `display.launch.py` は、`robot_state_publisher` に URDF ではなく SDF を渡し（17・25 行）、`joint_state_publisher` を使わない。次の 9 のページで、シミュレーター用の SDF を作り、`sdformat_urdf` で SDF を robot description として読ませる形に移る（`setup_sdf.md` の 13・27 行）。8 で作る URDF は、9 で SDF に置き換わる。
+- Nav2 の costmap が footprint の中心にする座標系は `robot_base_frame`（既定は `base_link`。`costmap_2d_ros.cpp` の 127 行。1.3.14 との差は、この行には無い）。最終形の設定も `base_link`。原稿の「Nav2 は円の footprint の中心を `base_footprint` で決める」は、ソースと食い違う。AMCL の `base_frame_id` は最終形の設定で `base_footprint`。
+- 原稿の「詳しくは」のリンク（`wiki.ros.org` の URDF・`robot_state_publisher`・`joint_state_publisher`）は ROS 1 の文書。
+
+| 節 | 中身 | 公式との違い |
+| --- | --- | --- |
+| 冒頭 | 7 では変換を 1 本ずつ手で配ったが、センサーが増えると手で配るのは続かない、という物語調の導入。注記（出典・Jazzy が前提・確かめた範囲） | 再構成 |
+| 0. 学習目標と完了条件 | URDF の link と joint で、ロボットの形と座標系の木を書ける。`robot_state_publisher` が固定の joint と回る joint をどこに配るかを言える。RViz2 で `sam_bot` を見られる | 足す |
+| 1. URDF と robot_state_publisher | URDF（link・joint・xacro）と `robot_state_publisher` の役割。URDF と SDF の関係（8 で URDF、9 で SDF に移ること） | 再構成（原稿の冒頭の注記と最初の節。9 への移り方を足す） |
+| 2. 準備 | `xacro`・`joint_state_publisher_gui` の導入。workspace `~/sam_bot_ws` を作り、`src` の下で `ros2 pkg create` | 再構成（原稿は作る場所を書いていないので、workspace を明示する） |
+| 3. URDF を書く | 定数（xacro の property）→ `base_link` → `base_footprint` と固定の joint → 車輪の macro と回る joint → キャスター。自作の SVG（横と上から見た `sam_bot` と、各 link の原点と寸法。地面の高さで寸法が合うこと） | 再構成。図は自作（公式の画像は使わない） |
+| 4. ビルドして起動する | `package.xml`（`rviz2` に直す）・`display.launch.py`・`config.rviz`・`CMakeLists.txt`。workspace の直下で `colcon build` | `rviz` を `rviz2` に直す。ビルドの場所を明示する |
+| 5. 確かめる | (1) RViz2 で見る（模式図。写真は後から）。(2) `/tf_static` と `/tf` に何が出るか、`tf2_echo` で車輪の位置。(3) GUI のスライダーで車輪を回す | 足す（(2) は画面なしで確かめられる形にする） |
+| 6. 物理の性質を足す | 慣性の macro、`collision`、根の link に慣性を置かない理由（`kdl_parser` の警告）。RViz2 の `Collision Enabled`。9 で SDF に移ることを再び書く | 再構成 |
+| 7. 製品に組み込むなら | URDF はセンサーの取り付け位置の正本になる（7 の 5 節の続き）。`base_footprint` と `base_link` の使い分け（Nav2 の `robot_base_frame` の既定は `base_link`）。CAD から寸法を起こすこと | 足す |
+| 末尾 | 次のページ・出典・このページの用語 | — |
+
+確かめ方（案）: `notes/outputs/08_setup_urdf/sam_bot_ws` に原稿どおりのパッケージを作って `colcon build` し、`xacro` で展開して `check_urdf` に通す（ここまでは node を起動しない）。node の起動は承認を得てから、`robot_state_publisher` と `joint_state_publisher`（GUI の無いもの）を別々に起動し、`/tf_static`・`/tf`・`/joint_states`・`/robot_description` と `tf2_echo` を見る。RViz2 と GUI のスライダーはユーザーが画面で確かめる（確認待ちの一覧に足す）。
 
 ## Quickstart の構成案
 
