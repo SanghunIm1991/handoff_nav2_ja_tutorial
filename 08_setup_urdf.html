@@ -193,6 +193,9 @@ mkdir -p src/description launch rviz</code></pre>
     </div>
 
     <h3 id="s3-2">3-2. 台車（base_link）</h3>
+    <div class="prose">
+      <p>台車の link（ファイルの抜粋）:</p>
+    </div>
 <pre class="out"><code>  &lt;!-- Robot Base --&gt;
   &lt;link name="base_link"&gt;
     &lt;visual&gt;
@@ -209,6 +212,9 @@ mkdir -p src/description launch rviz</code></pre>
     </div>
 
     <h3 id="s3-3">3-3. 地面の上の点（base_footprint）</h3>
+    <div class="prose">
+      <p>地面の上の点の link と、台車とつなぐ joint（ファイルの抜粋）:</p>
+    </div>
 <pre class="out"><code>  &lt;!-- Robot Footprint --&gt;
   &lt;link name="base_footprint"/&gt;
 
@@ -224,6 +230,9 @@ mkdir -p src/description launch rviz</code></pre>
     </div>
 
     <h3 id="s3-4">3-4. 駆動の車輪（マクロで 2 つ）</h3>
+    <div class="prose">
+      <p>車輪のマクロと、それを使う 2 行（ファイルの抜粋）:</p>
+    </div>
 <pre class="out"><code>  &lt;!-- Wheels --&gt;
   &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
     &lt;link name="${prefix}_link"&gt;
@@ -258,6 +267,9 @@ mkdir -p src/description launch rviz</code></pre>
     </div>
 
     <h3 id="s3-5">3-5. キャスター</h3>
+    <div class="prose">
+      <p>キャスターの link と joint（ファイルの抜粋）:</p>
+    </div>
 <pre class="out"><code>  &lt;!-- Caster Wheel --&gt;
   &lt;link name="front_caster"&gt;
     &lt;visual&gt;

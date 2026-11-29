@@ -42,6 +42,7 @@ dpkg-query -W -f='${Version}\n' 'ros-jazzy-nav2-*' ros-jazzy-navigation2 | cut -
 ## 起動して確かめる
 
 - **道具**: Quickstart のシミュレーション（`tb3_simulation_launch.py`）の起動・初期位置・停止は、`tools/sim/sim.sh`（使い方はファイルの冒頭）を使う。承認を求める一覧も、このスクリプトの動作（`start`・`initpose`・`run`・`stop`）で書く（`wait` と `leftover` は読むだけなので、承認は要らない）。`run` で動かした node が残っていないかは、`sim.sh <作業フォルダ> leftover <名前…>` で確かめる（`pgrep -f` は、名前を含む呼び出し元のシェルの行に当たり、2026-11-28 に 2 回「残りあり」と誤った）。`stop` で止まらなかったときは、SIGTERM を送るかを、承認を得てから決める。スクリプトの中で `&` で裏に回すと、bash が SIGINT と SIGQUIT を無視にして `stop` が効かなくなるので、`env --default-signal=INT,QUIT` で戻してある（2026-11-28、これが無い版で SIGINT が届かず、SIGTERM で止めた）。
+- **node を個別に起動する道具**: Nav2 のシミュレーションの全体ではなく、node を 1 つずつ起動して確かめるとき（07・08 のページの形）は、`tools/sim/bg.sh`（使い方はファイルの冒頭）を使う。承認を求める一覧も、この道具の動作（`start <名前> <コマンド>`・`stop <名前>`・`run`・`leftover`）で書く。ページごとに手で書いたスクリプトでは、`wait` が裏の node まで待って止まらない・daemon を数えない・やり直しでログを上書きする、が起きた（2026-11-29、08）。
 - **起動の形**: `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` を付け、ログは `stdbuf -oL -eL` で行ごとに出す（`timeout` で止めたときの出力の欠けを防ぐ）。止めるときは `pkill -f` ではなく PID で止める。
 - **Gazebo は画面なしで動かす**: `gz sim -s` と、手で起動する `parameter_bridge` で確かめる。`GZ_IP`・`GZ_PARTITION`・`ROS_DOMAIN_ID` で、ほかのプロセスと分ける。Nav2 の `tb3_simulation_launch.py` は `headless` の既定が true（Gazebo の画面が出ない）。
 - **WSL の壁時計**: 約 36 秒ごとに約 3.6 秒進むことがある。経過時間は STEADY_TIME で測り、ログの時刻の飛びを node の停止と取り違えない。Nav2 は TF の時刻と `use_sim_time` に敏感なので、特に注意する。
@@ -50,11 +51,16 @@ dpkg-query -W -f='${Version}\n' 'ros-jazzy-nav2-*' ros-jazzy-navigation2 | cut -
 - **裏で起動して完了を待つ形**: `nohup … > launch.log 2>&1 &` は単独の行にして `echo $! > launch.pid` で PID を残す（`cd … && … && nohup … &` のようにつなぐと、つないだ全体が子シェルとして裏に回り、残る PID が `ros2 launch` のものにならない）。ログの行を待つときは `timeout <秒> grep -m1 -E "<行>" <(tail -n +1 -F launch.log)` の形にする（`tail -f … | grep -m1` は、行を見つけた後も `tail` が終わらず、コマンドが止まる。2026-11-28、これで初期位置が遅れて移動の側の起動が打ち切られた）。
 - **Claude のシェルの環境**: Claude Code は、起動したターミナルの環境変数を引き継ぐ。workspace（`~/nav2_ws` など）を `source` したターミナルから Claude Code を起動すると、その後の `source /opt/ros/jazzy/setup.bash` の上でも workspace の側が使われる（2026-11-22、apt の Nav2 で起動したつもりが、ビルドした Nav2 で起動していた。この回の原因が workspace を読み込んだターミナルからの起動だったことは推定）。apt の版で確かめるときは、`env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c 'source …; …'` のように環境を空にしてから読み込む（`notes/outputs/04_navigation_concepts/run.sh` の形）。確かめる前に `echo $AMENT_PREFIX_PATH` で、何が読み込まれているかを見る。
 - **起動の承認の記録**: QA 表には、承認の問いの行（示した一覧・止め方・危険度・選択肢と、返事の原文）を、確かめた結果の行とは別に書く（2026-11-28 まで 2 回、結果の行に「承認した一覧で確かめた」とだけ書き、レビューで指摘された）。結果の行の、何がどう止まったか・かかった時間は、承認の一覧（予定）ではなく、控えのログの時刻と終わり方の表示（`signal_handler`・`timeout` の終了など）から書く（2026-11-28、07 で「`timeout` で止まった」と書いたが、ログでは `run.sh` の `kill -INT` だった）。
-- **ros2 の daemon**: 確かめのスクリプトで `ros2 topic`・`ros2 node` などを使うときは、`--no-daemon` を付けるか、承認の一覧に `ros2 daemon stop`（起動したときと同じ `ROS_DOMAIN_ID`）と、`_ros2_daemon` が残っていないかの確かめを入れる。最後の残りの確かめは、起動した node だけでなく `_ros2_daemon` も数える（2026-11-29、08 で `--no-daemon` を付けずに `ros2 topic echo` を使い、daemon を数えないまま「残りのプロセスは無い」と記録した。後で確かめると残っていなかった）。`pgrep -af` は呼び出し元のシェルの行にも当たるので、その行を除いて読む。
+- **ros2 の daemon**: 確かめで `ros2 topic`・`ros2 node` などを使うときは、`--no-daemon` を付けるか（`bg.sh` の `run` で呼ぶときも同じ）、承認の一覧に `ros2 daemon stop`（起動したときと同じ `ROS_DOMAIN_ID`）と、`_ros2_daemon` が残っていないかの確かめを入れる。最後の残りの確かめは、起動した node だけでなく `_ros2_daemon` も数える（2026-11-29、08 で `--no-daemon` を付けずに `ros2 topic echo` を使い、daemon を数えないまま「残りのプロセスは無い」と記録した。後で確かめると残っていなかった）。`pgrep -af` は呼び出し元のシェルの行にも当たるので、その行を除いて読む。
 - **Nav2 の起動の完了**: `lifecycle_manager_localization` と `lifecycle_manager_navigation` の 2 つが `Managed nodes are active` を出せば完了。移動の側は、初期位置を与えるまで完了しない。与えないまま、移動の側の `Starting managed nodes bringup` から約 80 秒前後たつと `Aborting bringup.` で打ち切られる（1.3.14 で 78〜85 秒を観測。WSL の壁時計で測った値なので揺れる）。画面なしで確かめるときは、位置の推定の側の完了を待って、すぐに `/initialpose` を送る。
+- **「topic が見つからない」は不在の根拠にならない**: `ros2 topic echo` の `WARNING: topic [/…] does not appear to be published yet` は、その時点で topic を見つけられなかったという表示で、何も配られていないことの根拠にならない（2026-11-29、08 でこの表示を「`/tf` に何も配られない」の根拠にして、レビューで高の指摘になった。同じ間の `ros2 topic list` には `/tf` があった）。「配られない」と書くときは、ソースの配る処理の条件か、`ros2 topic list --no-daemon --spin-time 10` と `ros2 topic echo` を十分な時間つないだ控えで確かめる。
 - **topic の一覧の取りこぼし**: `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` のもとで `ros2 topic list` を既定のまま実行すると、Nav2 の container の中の node の topic が抜け、11 個だけだった。`ros2 topic list --no-daemon --spin-time 10` では 76 個出た。daemon を使わないことと待ち時間を延ばすことのどちらが効いたか、既定の discovery の設定でも起きるかは、切り分けていない。
 - **止めたときの異常終了**: SIGINT で止めると、Nav2 の container が `SIGSEGV`・`exit code -6` を出して終わる（1.3.14 で 2 回とも）。プロセスは残らない。止めた後は、`gz sim`・`component_container`・`parameter_bridge`・`robot_state_publisher`・`rviz2` が残っていないかを確かめる。`ros2 node list` などが裏で起動する `_ros2_daemon` は残る作りなので、確かめた後に要らなければ、起動したときと同じ `ROS_DOMAIN_ID` を付けて `ros2 daemon stop` で止める（2026-11-21 の確認では、次のセッションの時点で残っていなかった）。
 - **言語の取り違え**: rclpy の node は `qos_overrides.*` の parameter を宣言しない（C++ の node だけ）。`ros2 param list` の期待する結果で、言語を取り違えない。
+
+## ページのコマンドを通す
+
+読者がファイルを書くページは、書いた後と直すたびに、`tools/page_cmds.py`（使い方はファイルの冒頭）でページのコマンドのブロックを取り出し、ホームを `notes/outputs/<ページ>/home` に置き換えた環境で通す。heredoc で書き出したファイルが、照合に使う元のファイルと同じかも `cmp` で比べる。`sudo` と node の起動の行は除かれるので、確かめたのは除いた行のほかだけで、報告と冒頭の注記でもその範囲で書く（除いた行は道具が標準エラーに出す）。2026-11-29、08 でこの形を使い、直すたびに数十秒で、ファイルの字面とビルドが通ることを確かめられた。
 
 ## CSS を直したとき
 
