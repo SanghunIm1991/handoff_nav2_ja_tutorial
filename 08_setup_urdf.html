@@ -28,7 +28,7 @@
 <main><div class="wrap">
 
   <div class="prose">
-    <p>前のページでは、台車とセンサーの 2 つの座標系の関係を、<code>static_transform_publisher</code> で 1 本だけ配った。実際のロボットには、台車・車輪・キャスター・いくつものセンサーがあり、関係は何本にもなる。しかも車輪のように、ロボットの中で動く部品もある。1 本ずつ手で配るやり方では、取り付け位置がいくつもの起動の引数に散らばり、動く部品も扱えない。</p>
+    <p>Setting Up Transformations の章では、台車とセンサーの 2 つの座標系の関係を、<code>static_transform_publisher</code> で 1 本だけ配った。実際のロボットには、台車・車輪・キャスター・いくつものセンサーがあり、関係は何本にもなる。しかも車輪のように、ロボットの中で動く部品もある。1 本ずつ手で配るやり方では、取り付け位置がいくつもの起動の引数に散らばり、動く部品も扱えない。</p>
     <p>そこで ROS 2 では、ロボットの形を 1 つのファイル（URDF）にまとめて書き、そこから座標系の関係を自動で配らせる。このページでは、練習用のロボット <code>sam_bot</code> の形を URDF に書き、<code>robot_state_publisher</code> に配らせて、画面（RViz2）で見る。最後に、シミュレーターが使う物理の性質（ぶつかる形と重さ）を足す。</p>
   </div>
 
@@ -57,8 +57,8 @@
   <section aria-labelledby="s1">
     <h2 id="s1">1. URDF と robot_state_publisher</h2>
     <div class="prose">
-      <p><span class="term">URDF</span>（Unified Robot Description Format）は、ロボットの形を書く XML の書式である。ロボットを、部品（<span class="term">link</span>。それ以上は形の変わらない 1 つの塊）と、部品どうしのつなぎ目（<span class="term">joint</span>）の組み合わせとして書く。link ごとに 1 つの座標系ができ、joint には「親の link から見て、子の link がどこにあるか」と「どう動けるか」（動かない・軸のまわりに回る、など）を書く。親と子でつないでいくので、URDF の link は、前のページで見た座標系の木そのものになる。</p>
-      <p><code>robot_state_publisher</code> は、URDF を読み、joint に書いた関係を tf として配る node である。前のページの <code>static_transform_publisher</code> を、ロボットの全部の関係についてまとめて行うものと考えてよい。ただし、回る joint（車輪など）の今の角度は URDF には書けないので、角度を別の node から受け取る（5 節）。</p>
+      <p><span class="term">URDF</span>（Unified Robot Description Format）は、ロボットの形を書く XML の書式である。ロボットを、部品（<span class="term">link</span>。それ以上は形の変わらない 1 つの塊）と、部品どうしのつなぎ目（<span class="term">joint</span>）の組み合わせとして書く。link ごとに 1 つの座標系ができ、joint には「親の link から見て、子の link がどこにあるか」と「どう動けるか」（動かない・軸のまわりに回る、など）を書く。親と子でつないでいくので、URDF の link は、Setting Up Transformations の章で見た座標系の木そのものになる。</p>
+      <p><code>robot_state_publisher</code> は、URDF を読み、joint に書いた関係を tf として配る node である。Setting Up Transformations の章の <code>static_transform_publisher</code> を、ロボットの全部の関係についてまとめて行うものと考えてよい。ただし、回る joint（車輪など）の今の角度は URDF には書けないので、角度を別の node から受け取る（5 節）。</p>
       <p>URDF は、tf を配るほかにも、RViz2 でロボットの見た目を描くことや、シミュレーターでロボットの重さやぶつかる形を扱うことにも使える。また、<span class="term">xacro</span>（XML Macros）という道具で、URDF の中に定数や繰り返しの部品（マクロ）を書ける。左右の車輪のように同じ形をくり返すとき、1 回書いて名前と位置だけを変えて使える。</p>
       <p>この区切りの後のページとの関係を書いておく。次の Setting Up The SDF の章では、シミュレーター（Gazebo）が読む形式 <span class="term">SDF</span>（Simulation Description Format）で、同じ <code>sam_bot</code> を書き直す。公式の手引きの Jazzy 向けの側では、その後は <code>robot_state_publisher</code> にも URDF ではなく SDF を読ませる（<code>sdformat_urdf</code> というパッケージで SDF を URDF と同じように読めるようにする）。それでも、このページで書く link と joint の考え方は SDF でもそのまま使う。また、公式の原稿は、URDF を、実機のロボットで動かすときに（場合によってはシミュレーションでも）ロボットの形と座標系を表すもの、SDF をシミュレーターのためのものと位置づけている。まず URDF で形を書けるようにしておく。</p>
     </div>
@@ -132,7 +132,7 @@ mkdir -p src/description launch rviz</code></pre>
   <section aria-labelledby="s3">
     <h2 id="s3">3. URDF を書く</h2>
     <div class="prose">
-      <p><code>sam_bot</code> は、箱形の台車（42 cm × 31 cm × 18 cm）の後ろに 2 つの駆動の車輪、前に 1 つの球のキャスターを付けたロボットである（図 1）。3-1 節から 3-5 節で、URDF を部品ごとに読み、3-6 節でファイルに書く。</p>
+      <p><code>sam_bot</code> は、箱形の台車（42 cm × 31 cm × 18 cm）の後ろに 2 つの駆動の車輪、前に 1 つの球のキャスターを付けたロボットである（図 1）。3-1 節から 3-5 節で、URDF を部品ごとに読み、3-6 節でファイルに書く。3-1 節から 3-5 節のコードは、どれもファイルの抜粋で、打ち込む必要はない。</p>
     </div>
     <figure>
       <div class="diagram">
@@ -189,7 +189,7 @@ mkdir -p src/description launch rviz</code></pre>
 
   &lt;xacro:property name="caster_xoff" value="0.14"/&gt;</code></pre>
     <div class="prose">
-      <p>長さの単位は m である（前のページの 4 節の REP 103）。<code>base_*</code> が台車の大きさ（<code>length</code> が前後の x、<code>width</code> が左右の y、<code>height</code> が高さの z）、<code>wheel_radius</code> と <code>wheel_width</code> が車輪の半径と幅である。<code>wheel_ygap</code> は台車の横の面と車輪の中心の間の隙間、<code>wheel_zoff</code> と <code>wheel_xoff</code> は、台車の中心から見て車輪の中心をどれだけ下と後ろに置くかである。<code>caster_xoff</code> は、キャスターをどれだけ前に置くかである。この後の部品は、数を直接書かずに <code>${base_width}</code> のように定数の名前で書く。寸法を変えるときは、ここだけを直せばよい。</p>
+      <p>長さの単位は m である（Setting Up Transformations の章の 4 節の REP 103）。<code>base_*</code> が台車の大きさ（<code>length</code> が前後の x、<code>width</code> が左右の y、<code>height</code> が高さの z）、<code>wheel_radius</code> と <code>wheel_width</code> が車輪の半径と幅である。<code>wheel_ygap</code> は台車の横の面と車輪の中心の間の隙間、<code>wheel_zoff</code> と <code>wheel_xoff</code> は、台車の中心から見て車輪の中心をどれだけ下と後ろに置くかである。<code>caster_xoff</code> は、キャスターをどれだけ前に置くかである。この後の部品は、数を直接書かずに <code>${base_width}</code> のように定数の名前で書く。寸法を変えるときは、ここだけを直せばよい。</p>
     </div>
 
     <h3 id="s3-2">3-2. 台車（base_link）</h3>
@@ -205,7 +205,7 @@ mkdir -p src/description launch rviz</code></pre>
     &lt;/visual&gt;
   &lt;/link&gt;</code></pre>
     <div class="prose">
-      <p>台車は 1 つの link で、名前を <code>base_link</code> にする（前のページの 4 節の REP 105 の、ロボットの体に固定した座標系）。<code>&lt;visual&gt;</code> は見た目で、<code>&lt;geometry&gt;</code> が形（ここでは箱）、<code>&lt;material&gt;</code> が色（<code>rgba</code> は赤・緑・青・不透明さを 0〜1 で書く。ここでは水色）である。箱は、link の座標系の原点を中心に置かれる。つまり <code>base_link</code> の原点は台車の箱の中心になる（図 1）。<code>&lt;visual&gt;</code> は見た目だけで、ぶつかる形や重さには使われない（6 節で別に足す）。</p>
+      <p>台車は 1 つの link で、名前を <code>base_link</code> にする（Setting Up Transformations の章の 4 節の REP 105 の、ロボットの体に固定した座標系）。<code>&lt;visual&gt;</code> は見た目で、<code>&lt;geometry&gt;</code> が形（ここでは箱）、<code>&lt;material&gt;</code> が色（<code>rgba</code> は赤・緑・青・不透明さを 0〜1 で書く。ここでは水色）である。箱は、link の座標系の原点を中心に置かれる。つまり <code>base_link</code> の原点は台車の箱の中心になる（図 1）。<code>&lt;visual&gt;</code> は見た目だけで、ぶつかる形や重さには使われない（6 節で別に足す）。</p>
     </div>
 
     <h3 id="s3-3">3-3. 地面の上の点（base_footprint）</h3>
@@ -219,7 +219,7 @@ mkdir -p src/description launch rviz</code></pre>
   &lt;/joint&gt;</code></pre>
     <div class="prose">
       <p><span class="term"><code>base_footprint</code></span> は、形を持たない link で、台車の中心を地面に投影した点に置く。地面の上の 2 次元の位置を扱うパッケージが、この座標系を使う（たとえば Nav2 の AMCL は、公式の手引きの最終形の設定で <code>base_frame_id: "base_footprint"</code> としている）。</p>
-      <p><code>&lt;joint&gt;</code> が、<code>base_link</code>（親）と <code>base_footprint</code>（子）をつなぐ。<code>type="fixed"</code> は動かない joint、<code>&lt;origin&gt;</code> の <code>xyz</code> は親から見た子の位置、<code>rpy</code> は向き（roll・pitch・yaw）で、前のページの <code>static_transform_publisher</code> の引数と同じ意味である。高さは <code>-(wheel_radius+wheel_zoff)</code>、つまり車輪の半径 0.10 m と車輪の中心の下げ 0.05 m を足した 0.15 m だけ下で、車輪の下端（地面）の高さに当たる（図 1 の左）。</p>
+      <p><code>&lt;joint&gt;</code> が、<code>base_link</code>（親）と <code>base_footprint</code>（子）をつなぐ。<code>type="fixed"</code> は動かない joint、<code>&lt;origin&gt;</code> の <code>xyz</code> は親から見た子の位置、<code>rpy</code> は向き（roll・pitch・yaw）で、Setting Up Transformations の章の <code>static_transform_publisher</code> の引数と同じ意味である。高さは <code>-(wheel_radius+wheel_zoff)</code>、つまり車輪の半径 0.10 m と車輪の中心の下げ 0.05 m を足した 0.15 m だけ下で、車輪の下端（地面）の高さに当たる（図 1 の左）。</p>
       <p>公式の原稿は、Nav2 が <code>base_footprint</code> を円形の footprint（ロボットの外形）の中心に使う、と書いている。Jazzy の Nav2 の costmap が外形の中心に使う座標系は、parameter の <code>robot_base_frame</code> で決まり、既定は <code>base_link</code> である（公式の手引きの最終形の設定でも <code>base_link</code>）。<code>sam_bot</code> では <code>base_footprint</code> が <code>base_link</code> の真下にあり、地面の上の位置は同じなので、どちらを使っても外形の位置は変わらない。外形は Setting Up the Robot's Footprint の章で扱う。</p>
     </div>
 
@@ -385,7 +385,7 @@ root Link: base_link has 4 child(ren)
     child(3):  drivewhl_l_link
     child(4):  drivewhl_r_link</code></pre>
       <div class="prose">
-        <p>木の根（親を持たない link）が <code>base_link</code> で、その子が 4 つある、という表示である。前のページで見たとおり、木なので根は 1 つで、どの link も親は 1 つである。XML の閉じ忘れや、joint の親と子の名前の誤りがあると、<code>Successfully Parsed XML</code> の代わりにエラーが出る（xacro の書き誤りは、その前の <code>xacro</code> のコマンドがエラーを出す）。<code>/tmp/sam_bot.urdf</code> は確かめるための一時のファイルで、残しておく必要はない。</p>
+        <p>木の根（親を持たない link）が <code>base_link</code> で、その子が 4 つある、という表示である。Setting Up Transformations の章で見たとおり、木なので根は 1 つで、どの link も親は 1 つである。XML の閉じ忘れや、joint の親と子の名前の誤りがあると、<code>Successfully Parsed XML</code> の代わりにエラーが出る（xacro の書き誤りは、その前の <code>xacro</code> のコマンドがエラーを出す）。<code>/tmp/sam_bot.urdf</code> は確かめるための一時のファイルで、残しておく必要はない。</p>
       </div>
     </div>
   </section>
@@ -447,6 +447,7 @@ from launch_ros.substitutions import FindPackageShare
 import os
 
 def generate_launch_description():
+    # robot_state_publisher・joint_state_publisher（または GUI 付き）・RViz2 を起動する一覧を返す
     pkg_share = FindPackageShare(package='sam_bot_description').find('sam_bot_description')
     default_model_path = os.path.join(pkg_share, 'src', 'description', 'sam_bot_description.urdf')
     default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
@@ -488,7 +489,7 @@ def generate_launch_description():
     ])
 EOF</code></pre>
     <div class="prose">
-      <p>関数 <code>generate_launch_description</code> が、起動する node の一覧を返す。この launch file は、公式の原稿のとおりで、ROS 2 の公式の <code>urdf_tutorial</code> の launch file を基にしたものである。</p>
+      <p>関数 <code>generate_launch_description</code> が、起動する node の一覧を返す。この launch file は、公式の原稿のコードに概要のコメントを 1 行足したもので、原稿は ROS 2 の公式の <code>urdf_tutorial</code> の launch file を基にしている。</p>
       <ul>
         <li><code>robot_state_publisher</code>: parameter の <code>robot_description</code> に、URDF の文字列を渡す。<code>Command(['xacro ', …])</code> は、起動のときに <code>xacro</code> のコマンドを実行し、その出力（展開した URDF）を値にする書き方である。</li>
         <li><code>joint_state_publisher</code> と <code>joint_state_publisher_gui</code>: 回る joint の角度を配る node（5 節）。launch の引数 <code>gui</code> が <code>True</code>（既定）ならスライダーの窓の付いた <code>joint_state_publisher_gui</code> を、<code>False</code> ならスライダーの無い <code>joint_state_publisher</code> を起動する（<code>IfCondition</code>・<code>UnlessCondition</code>）。</li>
@@ -767,7 +768,7 @@ At time 1795956205.355181119
 - Rotation: in RPY (degree) [0.000, -0.000, 0.000]
 （以下、行列の行が続き、At time からの塊が 1 秒ごとに続く）</code></pre>
       <div class="prose">
-        <p>3-4 節で計算した位置 (−0.12, 0.18, −0.05) になっている。前のページの固定の関係では <code>At time 0.0</code> だったが、ここでは時刻が付く。<code>/tf</code> で配られる関係は時間とともに変わりうるので、tf2 は時刻ごとの値として持つためである。T2 は止めずにおく。</p>
+        <p>3-4 節で計算した位置 (−0.12, 0.18, −0.05) になっている。Setting Up Transformations の章の固定の関係では <code>At time 0.0</code> だったが、ここでは時刻が付く。<code>/tf</code> で配られる関係は時間とともに変わりうるので、tf2 は時刻ごとの値として持つためである。T2 は止めずにおく。</p>
       </div>
     </div>
 
@@ -989,7 +990,7 @@ ros2 launch sam_bot_description display.launch.py</code></pre>
     <h2 id="s7">7. 製品に組み込むなら</h2>
     <div class="prose">
       <ul>
-        <li><strong>URDF を取り付け位置の正本にする</strong>。前のページの 5 節のとおり、センサーの取り付け位置がずれていると、見えた障害物の位置がずれる。URDF を 1 か所の正本にし、寸法は CAD の図面や実物の測定から起こす。寸法は xacro の定数にまとめ、取り付けを変えたら URDF を直す。見た目に CAD の形（mesh。3D の形のファイル）を使うこともできるが、ぶつかる形は計算が軽い単純な形にすることが多い。</li>
+        <li><strong>URDF を取り付け位置の正本にする</strong>。Setting Up Transformations の章の 5 節のとおり、センサーの取り付け位置がずれていると、見えた障害物の位置がずれる。URDF を 1 か所の正本にし、寸法は CAD の図面や実物の測定から起こす。寸法は xacro の定数にまとめ、取り付けを変えたら URDF を直す。見た目に CAD の形（mesh。3D の形のファイル）を使うこともできるが、ぶつかる形は計算が軽い単純な形にすることが多い。</li>
         <li><strong>動く joint の角度は実機が配る</strong>。このページでは <code>joint_state_publisher</code> のスライダーが車輪の角度を配ったが、実機では、モーターのエンコーダー（回転を数えるセンサー）を読むドライバなどが <code>/joint_states</code> を配るように作る。<code>joint_state_publisher</code> を実機で同時に起動すると、同じ joint の角度が 2 か所から届いて混ざるので、起動しない。</li>
         <li><strong>座標系の名前を Nav2 の設定とそろえる</strong>。URDF の link の名前が、そのまま tf の座標系の名前になる。Nav2 の costmap の <code>robot_base_frame</code>（既定 <code>base_link</code>）や AMCL の <code>base_frame_id</code> などの設定と、URDF の名前を見比べる。木の根を <code>base_link</code> にするか <code>base_footprint</code> にするかはロボットによって違う（Quickstart の章の TurtleBot 3 は <code>base_footprint</code> が根で、<code>sam_bot</code> は <code>base_link</code> が根）。どちらでも、Nav2 が求める <code>odom</code> → <code>base_link</code> の関係が木の中でつながるように、odometry を配る側の設定（Setting Up Odometry の章）とそろえる。</li>
         <li><strong>変更は画面と数字の両方で確かめる</strong>。URDF を直したら、<code>check_urdf</code> で木の形を、RViz2 で見た目を、<code>tf2_echo</code> でセンサーの位置の数字を確かめる。</li>
@@ -1001,7 +1002,7 @@ ros2 launch sam_bot_description display.launch.py</code></pre>
     <h2 id="s8">次に読むもの・出典</h2>
     <div class="prose">
       <p>次のページ（Setting Up The SDF）では、Gazebo が読む SDF で <code>sam_bot</code> を書き直す（準備中）。URDF と xacro をもっと詳しく知りたいときは、ROS 2 の公式の文書の <a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/URDF-Main.html">URDF のチュートリアル</a>（見た目の書き方・動く joint・<a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Adding-Physical-and-Collision-Properties-to-a-URDF-Model.html">物理の性質</a>・<a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Using-Xacro-to-Clean-Up-a-URDF-File.html">xacro</a> を扱う）が詳しい。launch file の書き方は、同じく <a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Launch/Launch-system.html">Launch のチュートリアル</a>にある。このページに出てきた用語は、<a href="glossary.html">用語集</a>にまとめてある。</p>
-      <p>出典: Nav2 の公式の文書「<a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf/">Setting Up The URDF</a>」（原稿: <a href="https://github.com/ros-navigation/docs.nav2.org/blob/b22554c/docs/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf.md"><code>urdf/setup_urdf.md</code></a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成し、説明の追加（1 節の SDF との関係、2 節の workspace の場所、3 節の図と寸法の読み方、3-6 節の <code>check_urdf</code>、5-2 節・5-3 節の tf の確かめ、6 節の <code>kdl_parser</code> の警告の確かめ、7 節など）と、変更（<code>package.xml</code> の <code>rviz</code> を <code>rviz2</code> に、2 節に <code>sudo apt upgrade</code> を、シミュレーターの plugin を足す先を原稿の「この URDF」から Jazzy 向けの手引きの流れに合わせて SDF に、<code>package.xml</code> と <code>CMakeLists.txt</code> をファイルの全体で示す形に、<code>base_footprint</code> と Nav2 の footprint の説明を Jazzy のソースに合わせて）と、省略（原稿の画像、ROS 1 の文書へのリンク）を加えたもので、逐語の翻訳ではない。3 節・4 節・6 節の URDF・launch file・RViz2 の設定のコードは、原稿のコードのとおりである（URDF は原稿の断片を順に組み立てたもの。<code>package.xml</code> と <code>CMakeLists.txt</code> は、<code>ros2 pkg create</code> が作るひな形〈<code>ros2/ros2cli</code> の <code>ros2pkg</code>、Jazzy の apt の版 0.32.14、Apache-2.0〉に原稿の行を足したもの）。launch file の関数には、原稿のコードのとおりにするため、概要のコメントを足していない。原稿は、launch file が ROS 2 の公式の <a href="https://github.com/ros/urdf_tutorial/tree/ros2"><code>urdf_tutorial</code></a> を基にしたと注記している。</p>
+      <p>出典: Nav2 の公式の文書「<a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf/">Setting Up The URDF</a>」（原稿: <a href="https://github.com/ros-navigation/docs.nav2.org/blob/b22554c/docs/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf.md"><code>urdf/setup_urdf.md</code></a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成し、説明の追加（1 節の SDF との関係、2 節の workspace の場所、3 節の図と寸法の読み方、3-6 節の <code>check_urdf</code>、5-2 節・5-3 節の tf の確かめ、6 節の <code>kdl_parser</code> の警告の確かめ、7 節など）と、変更（<code>package.xml</code> の <code>rviz</code> を <code>rviz2</code> に、2 節に <code>sudo apt upgrade</code> を、シミュレーターの plugin を足す先を原稿の「この URDF」から Jazzy 向けの手引きの流れに合わせて SDF に、<code>package.xml</code> と <code>CMakeLists.txt</code> をファイルの全体で示す形に、<code>base_footprint</code> と Nav2 の footprint の説明を Jazzy のソースに合わせて）と、省略（原稿の画像、ROS 1 の文書へのリンク）を加えたもので、逐語の翻訳ではない。3 節・4 節・6 節の URDF・launch file・RViz2 の設定のコードは、原稿のコードのとおりである（URDF は原稿の断片を順に組み立てたもの。<code>package.xml</code> と <code>CMakeLists.txt</code> は、<code>ros2 pkg create</code> が作るひな形〈<code>ros2/ros2cli</code> の <code>ros2pkg</code>、Jazzy の apt の版 0.32.14、Apache-2.0〉に原稿の行を足したもの）。launch file には、関数の概要のコメントを 1 行足した（コードの動きは原稿と同じ）。原稿は、launch file が ROS 2 の公式の <a href="https://github.com/ros/urdf_tutorial/tree/ros2"><code>urdf_tutorial</code></a>（<code>ros2</code> ブランチ。ライセンスは <code>package.xml</code> によれば BSD 3-Clause）を基にしたと注記している。</p>
       <p>振る舞いを確かめたソース（どれもコードは抜粋していない）: <code>robot_state_publisher</code> が固定の joint を <code>/tf_static</code> に、それ以外を <code>/joint_states</code> を受けて <code>/tf</code> に配ることは、<code>ros/robot_state_publisher</code> の <code>jazzy</code> ブランチ（3.3.4。BSD）の <code>src/robot_state_publisher.cpp</code> で、根の link の慣性の警告は <code>ros/kdl_parser</code> の <code>jazzy</code> ブランチ（2.11.0。BSD）の <code>kdl_parser/src/kdl_parser.cpp</code> で、<code>joint_state_publisher</code> が固定でない joint の角度を配ることは、Jazzy の apt の版の <code>joint_state_publisher</code>（2.4.3。BSD-3-Clause）の <code>joint_state_publisher.py</code> で、costmap の <code>robot_base_frame</code> の既定と、ロボットの位置をその座標系で引くことは Nav2 の <code>jazzy</code> ブランチの <code>nav2_costmap_2d</code>（Apache-2.0）の <code>costmap_2d_ros.cpp</code> で確かめた。このほか、Jazzy の apt の版の次のファイルで確かめた: <code>ros2 pkg create</code> の maintainer の取り方は <code>ros2pkg</code>（0.32.14。Apache-2.0）の <code>verb/create.py</code>、launch の <code>Command</code> と既定の出力の扱いは <code>launch</code>（3.4.13。Apache-2.0）の <code>substitutions/command.py</code> と <code>actions/execute_local.py</code>、<code>FindPackageShare</code> は <code>launch_ros</code>（0.26.13。Apache-2.0）の <code>substitutions/find_package.py</code>、スライダーの窓の <code>Center</code> のボタンは <code>joint_state_publisher_gui</code>（2.4.3。BSD）の <code>joint_state_publisher_gui.py</code>、<code>ros-jazzy-desktop</code> に含まれるものは <code>desktop</code>・<code>ros_base</code>（0.11.0。Apache-2.0）の <code>package.xml</code>、TurtleBot 3 の木の根は <code>nav2_minimal_tb3_sim</code>（1.0.1。Apache-2.0）の <code>turtlebot3_waffle.urdf</code>。最終形の URDF・<code>package.xml</code>・AMCL と costmap の設定は、<code>ros-navigation/navigation2_tutorials</code> の <code>jazzy</code> ブランチ（コミット <code>f3bd892</code>）の <code>sam_bot_description</code>（Apache-2.0）で、SDF への移り方は、同じコミットの <code>display.launch.py</code> と、Nav2 の原稿の <code>sdf/setup_sdf.md</code>（コミット <code>b22554c</code>）で確かめた。</p>
       <p>公式の画像は使っておらず、図はこの教材で作った。</p>
     </div>
