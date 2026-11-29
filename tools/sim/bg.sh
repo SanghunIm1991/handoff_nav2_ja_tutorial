@@ -18,9 +18,14 @@
 # 起動するもの・止め方は、使う前に承認の一覧に書く（CLAUDE.md の「役割分担」）。
 set -u
 self=$(readlink -f "$0")
-usage(){ sed -n '9,15p' "$self"; exit 2; }
+usage(){ sed -n '8,15p' "$self"; exit 2; }
 [ $# -ge 2 ] || usage
-dir=$(readlink -f "$1"); act=$2; shift 2
+# 動作の名前と作業フォルダを、フォルダを作ったり env.sh を書いたりする前に確かめる
+# （作業フォルダを付け忘れると、動作の名前がフォルダとして作られ、思わぬ場所に env.sh が書かれるため。2026-11-29 のセッションのレビュー）
+case $2 in start|stop|run|leftover|daemon-stop) ;; *) usage;; esac
+root=$(dirname "$(dirname "$(dirname "$self")")")
+dir=$(realpath -m -- "$1"); act=$2; shift 2
+case $dir/ in "$root"/notes/?*) ;; *) echo "作業フォルダは、リポジトリの notes/ の下にする（渡されたのは $dir）"; exit 2;; esac
 mkdir -p "$dir"
 
 if [ ! -f "$dir/env.sh" ]; then
@@ -62,7 +67,10 @@ case $act in
     echo "起動した: $name（PID $(cat "$dir/$name.pid")）" ;;
   stop)
     [ $# -eq 1 ] || usage
-    name=$1; pid=$(cat "$dir/$name.pid" 2>/dev/null); st=$(cat "$dir/$name.start" 2>/dev/null)
+    name=$1
+    case $name in *[!A-Za-z0-9_-]*|"") echo "名前は英数字・_・- だけにする"; exit 2;; esac
+    pid=$(cat "$dir/$name.pid" 2>/dev/null); st=$(cat "$dir/$name.start" 2>/dev/null)
+    case $pid in *[!0-9]*|"") echo "$name.pid の中身が PID の数字ではない。何も送らない"; exit 1;; esac
     # PID が別のプロセスに使い回されていても止めないよう、送る前に、開始の時刻が start のときと同じかを確かめる
     if [ -n "$pid" ] && [ -n "$st" ] && [ "$(starttime "$pid")" = "$st" ]; then
       kill -INT "$pid"

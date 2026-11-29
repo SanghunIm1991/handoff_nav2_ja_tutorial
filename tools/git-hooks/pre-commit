@@ -99,7 +99,7 @@ for n, l in enumerate(sys.stdin, 1):
     if "前のページ" in l: print(f"  {f}:{n}: 「前のページ」（章の名前で書く）")
     if l.lstrip().startswith("<pre class=\"out\">") and re.search(r"</h[23]>\s*$", prev): print(f"  {f}:{n}: 見出しの直後の <pre class=\"out\">（直前の文に「抜粋」と書く）")
     if l.strip(): prev = l
-' "$f" 2>/dev/null;; esac; done)
+' "$f" 2>&1 || echo "  $f: 書き方の点検が動かなかった（知らせが無くても、当たりが無いとは限らない）";; esac; done)
 [ -n "$style" ] && note "書き方の決まりから外れているかもしれない（目で見て判断する）:"$'\n'"$style"
 # QA 表に追加した行で、質問の欄に推奨の印「（推奨」があるのに、「選択肢」の後を「／」で分けた案のどれかに「良い点」か「デメリット」が無いもの
 # （qa-log スキルの決まり。文書の決まりだけでは 2026-11-28 に 2 回漏れた）。補記の行は除く。
