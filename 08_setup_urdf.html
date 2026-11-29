@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting Up The URDF：ロボットの形を URDF に書く</title>
+<meta name="description" content="練習用のロボット sam_bot の形と座標系を URDF に書き、robot_state_publisher で座標系の関係を配って、RViz2 で見る。Nav2 の公式の First-Time Robot Setup Guide（Jazzy）の Setting Up The URDF を日本語で再構成した非公式の教材。">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* Setting Up The URDF の章だけの CSS。共通の器は assets/site.css。
+   図 1 は、左に横から見た sam_bot、右に上から見た sam_bot を、同じ縮尺（1 m を 600）で並べた。左右は同じロボットを 2 方向から見たもので、色の差は付けない。
+   図 2 は、RViz2 の Displays の欄の模式図。チェックの有無だけを塗りで区別する。 */
+.diagram svg{min-width:800px}
+.d-dot{fill:var(--ink)}
+.d-dash{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+.d-check{fill:var(--ink)}
+#fig2 svg{min-width:420px;max-width:520px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p class="site"><a href="index.html">Nav2 日本語ガイド</a>（非公式・作成中）</p>
+  <div class="hero">
+    <h1>Setting Up The URDF：ロボットの形を URDF に書く</h1>
+  </div>
+</div></header>
+
+<main><div class="wrap">
+
+  <div class="prose">
+    <p>前のページでは、台車とセンサーの 2 つの座標系の関係を、<code>static_transform_publisher</code> で 1 本だけ配った。実際のロボットには、台車・車輪・キャスター・いくつものセンサーがあり、関係は何本にもなる。しかも車輪のように、ロボットの中で動く部品もある。1 本ずつ手で配るやり方では、取り付け位置がいくつもの起動の引数に散らばり、動く部品も扱えない。</p>
+    <p>そこで ROS 2 では、ロボットの形を 1 つのファイル（URDF）にまとめて書き、そこから座標系の関係を自動で配らせる。このページでは、練習用のロボット <code>sam_bot</code> の形を URDF に書き、<code>robot_state_publisher</code> に配らせて、画面（RViz2）で見る。最後に、シミュレーターが使う物理の性質（ぶつかる形と重さ）を足す。</p>
+  </div>
+
+  <aside class="notes" aria-label="このページについての注記">
+    <p>このページについて</p>
+    <ul>
+      <li>Nav2 の公式の文書の <a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf/">Setting Up The URDF</a>（<code>jazzy</code> 版の原稿、コミット <code>b22554c</code>）を基に、日本語で説明し直したもの。逐語の翻訳ではない。出典とライセンスはページの末尾にある。</li>
+      <li>ROS 2 Jazzy と Ubuntu 24.04（Windows の WSL2 を含む）を前提にする。<a href="07_setup_transforms.html">Setting Up Transformations</a> の章（座標系の木・親と子・<code>/tf_static</code>・<code>tf2_echo</code>）を読んでいることを前提にする。このページの実習は、Nav2 もシミュレーションも使わない。</li>
+      <li>期待する結果の出どころ: 2 節・3-6 節・4 節・6 節のコマンドの表示と、5-2 節の表示は、作成時の環境（apt で入れた ROS 2 Jazzy）で、画面を出さずに確かめたもの。5-2 節と 5-3 節は、画面の部品（RViz2 と、車輪を回すスライダーの窓）の代わりに、スライダーの無い <code>joint_state_publisher</code> と、車輪の角度を送るコマンドで確かめた。RViz2 とスライダーの窓の見え方（5-1 節・5-3 節・6 節）は、想定（公式の説明と、Jazzy の版の各パッケージのソースから）。ログの時刻、ビルドの秒数、パスのうちホームのフォルダの部分は、実行のたびや環境によって変わる。</li>
+    </ul>
+  </aside>
+
+  <section aria-labelledby="s0">
+    <h2 id="s0">0. 学習目標と完了条件</h2>
+    <div class="prose">
+      <p>このページを終えると、次のことができる。</p>
+      <ol>
+        <li>URDF の link と joint で、ロボットの部品の形と、部品どうしの位置の関係（座標系の木）を書ける。</li>
+        <li><code>robot_state_publisher</code> が、固定の joint と回る joint の関係を、それぞれどの topic に、どの条件で配るのかを言える。</li>
+        <li>URDF を含むパッケージをビルドして起動し、RViz2 でロボットの形と座標系を確かめられる。</li>
+      </ol>
+      <p>完了条件は、5-2 節で <code>/tf_static</code> と <code>/tf</code> に出る関係を見て、車輪の関係だけが <code>/tf</code> に出る理由を、joint の種類で説明できること。あわせて、5-3 節で車輪を回したときに、<code>tf2_echo</code> の向きが変わることを確かめられること。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. URDF と robot_state_publisher</h2>
+    <div class="prose">
+      <p><span class="term">URDF</span>（Unified Robot Description Format）は、ロボットの形を書く XML の書式である。ロボットを、部品（<span class="term">link</span>。それ以上は形の変わらない 1 つの塊）と、部品どうしのつなぎ目（<span class="term">joint</span>）の組み合わせとして書く。link ごとに 1 つの座標系ができ、joint には「親の link から見て、子の link がどこにあるか」と「どう動けるか」（動かない・軸のまわりに回る、など）を書く。親と子でつないでいくので、URDF の link は、前のページで見た座標系の木そのものになる。</p>
+      <p><code>robot_state_publisher</code> は、URDF を読み、joint に書いた関係を tf として配る node である。前のページの <code>static_transform_publisher</code> を、ロボットの全部の関係についてまとめて行うものと考えてよい。ただし、回る joint（車輪など）の今の角度は URDF には書けないので、角度を別の node から受け取る（5 節）。</p>
+      <p>URDF は、tf を配るほかにも、RViz2 でロボットの見た目を描くことや、シミュレーターでロボットの重さやぶつかる形を扱うことにも使える。また、<span class="term">xacro</span>（XML Macros）という道具で、URDF の中に定数や繰り返しの部品（マクロ）を書ける。左右の車輪のように同じ形をくり返すとき、1 回書いて名前と位置だけを変えて使える。</p>
+      <p>この区切りの後のページとの関係を書いておく。次の Setting Up The SDF の章では、シミュレーター（Gazebo）が読む形式 <span class="term">SDF</span>（Simulation Description Format）で、同じ <code>sam_bot</code> を書き直す。公式の手引きの Jazzy 向けの側では、その後は <code>robot_state_publisher</code> にも URDF ではなく SDF を読ませる（<code>sdformat_urdf</code> というパッケージで SDF を URDF と同じように読めるようにする）。それでも、このページで書く link と joint の考え方は SDF でもそのまま使う。また、公式の原稿は、URDF を、実機のロボットで動かすときに（場合によってはシミュレーションでも）ロボットの形と座標系を表すもの、SDF をシミュレーターのためのものと位置づけている。まず URDF で形を書けるようにしておく。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. 準備</h2>
+    <div class="prose">
+      <p>このページで使うパッケージを入れ、<code>sam_bot</code> のためのパッケージを作る。1 つめのターミナル（T1）で次を実行する。<code># T1</code> は「1 つめのターミナルで実行する」という印で、<code>#</code> から後はコメントなので打たなくてよい。</p>
+    </div>
+<pre class="cmd"><code># T1
+sudo apt update
+
+sudo apt upgrade
+
+sudo apt install ros-jazzy-joint-state-publisher-gui ros-jazzy-xacro</code></pre>
+    <div class="prose">
+      <p><code>ros-jazzy-xacro</code> は 1 節の xacro、<code>ros-jazzy-joint-state-publisher-gui</code> は 5 節で車輪を回すためのスライダーの窓を出す node（とスライダーの無い <code>joint_state_publisher</code>）である。<code>robot_state_publisher</code> と RViz2 は、環境構築の章で入れた <code>ros-jazzy-desktop</code> に含まれている。入れる前に <code>sudo apt update</code> でパッケージの一覧を新しくし、<code>sudo apt upgrade</code> で、ROS 2 のものを含め、すでに入っているパッケージを新しい版にしておく（Quickstart の章の 2 節と同じ理由。新しい版と古い版が混ざると、食い違いで動かないことがある）。</p>
+      <p>次に、<span class="term">workspace</span>（ソースを置いてビルドするフォルダ）を <code>~/sam_bot_ws</code> に作り、その <code>src</code> の中にパッケージを作る。この workspace は、Setting Up Navigation Plugins の章まで同じものを使う。</p>
+    </div>
+<pre class="cmd"><code># T1
+source /opt/ros/jazzy/setup.bash
+
+mkdir -p ~/sam_bot_ws/src
+
+cd ~/sam_bot_ws/src
+
+ros2 pkg create --build-type ament_cmake sam_bot_description</code></pre>
+    <div class="prose">
+      <p><code>ros2 pkg create</code> は、パッケージのひな形（<code>package.xml</code> と <code>CMakeLists.txt</code> など）を作るコマンドである。<code>--build-type ament_cmake</code> は、CMake でビルドする形のパッケージにする指定で、URDF や launch file のようにコンパイルしないファイルだけのパッケージでも、この形がよく使われる。</p>
+    </div>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>going to create a new package
+package name: sam_bot_description
+destination directory: /home/&lt;ユーザー名&gt;/sam_bot_ws/src
+package format: 3
+version: 0.0.0
+description: TODO: Package description
+maintainer: ['&lt;ユーザー名&gt; &lt;メールアドレス&gt;']
+licenses: ['TODO: License declaration']
+build type: ament_cmake
+dependencies: []
+creating folder ./sam_bot_description
+creating ./sam_bot_description/package.xml
+creating source and include folder
+creating folder ./sam_bot_description/src
+creating folder ./sam_bot_description/include/sam_bot_description
+creating ./sam_bot_description/CMakeLists.txt
+
+[WARNING]: Unknown license 'TODO: License declaration'.  This has been set in the package.xml, but no LICENSE file has been created.
+It is recommended to use one of the ament license identifiers:
+（以下、ライセンスの名前の一覧が続く）</code></pre>
+      <div class="prose">
+        <p><code>sam_bot_description</code> のフォルダができ、その中に <code>package.xml</code>・<code>CMakeLists.txt</code>・<code>src</code>・<code>include</code> が作られる。<code>maintainer</code> の名前は、ログインしているユーザー名になる。メールアドレスは、Git の設定（<code>git config user.email</code>）があればそこから取られ、無ければ <code>&lt;ユーザー名&gt;@todo.todo</code> になる。最後の <code>WARNING</code> は、ライセンスを決めていないという知らせで、このページの実習には影響しない（製品では、パッケージのライセンスを決めて書く）。</p>
+        <p>パッケージの中にも <code>src</code> ができる点に注意する。workspace の <code>~/sam_bot_ws/src</code>（パッケージを置く場所）とは別のフォルダで、このページでは URDF を置くのに使う。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>パッケージの中に、URDF・launch file・RViz2 の設定を置くフォルダを作る。</p>
+    </div>
+<pre class="cmd"><code># T1
+cd ~/sam_bot_ws/src/sam_bot_description
+
+mkdir -p src/description launch rviz</code></pre>
+    <div class="prose">
+      <p>この後の 3 節・4 節のファイルは、どれもこのフォルダ（<code>~/sam_bot_ws/src/sam_bot_description</code>）からの相対のパスで書く。T1 はこのフォルダにいるまま進める。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">3. URDF を書く</h2>
+    <div class="prose">
+      <p><code>sam_bot</code> は、箱形の台車（42 cm × 31 cm × 18 cm）の後ろに 2 つの駆動の車輪、前に 1 つの球のキャスターを付けたロボットである（図 1）。3-1 節から 3-5 節で、URDF を部品ごとに読み、3-6 節でファイルに書く。</p>
+    </div>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 960 330" role="img" aria-label="左は横から見た sam_bot。台車の箱の中心に base_link の原点があり、その真下 0.15 m の地面の上に base_footprint の原点がある。箱の後ろ寄りの下に大きな車輪、前の下に小さな球のキャスターがあり、車輪とキャスターの下端は地面に接している。右は上から見た sam_bot。箱の中心に base_link があり、箱の後ろ寄りの左右に車輪、前の中央の下にキャスターがある。">
+          <!-- 左: 横から見た図（1 m を 600 の長さで描く。base_link の原点は (280,170)） -->
+          <line class="d-line" x1="110" y1="260" x2="470" y2="260"/>
+          <circle class="d-box" cx="364" cy="224" r="36"/>
+          <rect class="d-box" x="154" y="116" width="252" height="108"/>
+          <circle class="d-box" cx="208" cy="200" r="60"/>
+          <path class="d-dash" d="M280 170 L280 260"/>
+          <circle class="d-dot" cx="280" cy="170" r="5"/>
+          <circle class="d-dot" cx="280" cy="260" r="5"/>
+          <circle class="d-dot" cx="208" cy="200" r="5"/>
+          <circle class="d-dot" cx="364" cy="224" r="5"/>
+          <text class="d-lab" x="290" y="165">base_link</text>
+          <text class="d-lab" x="290" y="284">base_footprint</text>
+          <text class="d-lab" x="140" y="205" text-anchor="end">drivewhl_*_link</text>
+          <text class="d-lab" x="412" y="250">front_caster</text>
+          <text class="d-labj" x="288" y="246">0.15 m</text>
+          <text class="d-labj" x="110" y="318">横から見た図　x: 前（右向き）　z: 上</text>
+
+          <!-- 右: 上から見た図（同じ縮尺。base_link の原点は (760,165)） -->
+          <rect class="d-box" x="634" y="72" width="252" height="186"/>
+          <circle class="d-dash" cx="844" cy="165" r="36"/>
+          <rect class="d-box" x="628" y="45" width="120" height="24"/>
+          <rect class="d-box" x="628" y="261" width="120" height="24"/>
+          <circle class="d-dot" cx="760" cy="165" r="5"/>
+          <circle class="d-dot" cx="688" cy="57" r="5"/>
+          <circle class="d-dot" cx="688" cy="273" r="5"/>
+          <circle class="d-dot" cx="844" cy="165" r="5"/>
+          <text class="d-lab" x="752" y="190" text-anchor="end">base_link</text>
+          <text class="d-lab" x="628" y="36">drivewhl_l_link</text>
+          <text class="d-lab" x="628" y="304">drivewhl_r_link</text>
+          <text class="d-labj" x="634" y="324">上から見た図　x: 前（右向き）　y: 左（上向き）</text>
+        </svg>
+      </div>
+      <figcaption>図 1　<code>sam_bot</code> を横（右の側面）と上から見た図。塗りつぶした点が各 link の座標系の原点である。横から見ると、左右の車輪（<code>drivewhl_l_link</code> と <code>drivewhl_r_link</code>）は重なる。上から見た図の点線の円は、台車の下に隠れたキャスターである。縮尺は左右で同じ。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
+    </figure>
+
+    <h3 id="s3-1">3-1. 外枠と定数</h3>
+    <div class="prose">
+      <p>URDF の全体は <code>&lt;robot&gt;</code> の要素で囲み、名前を <code>sam_bot</code> にする。<code>xmlns:xacro</code> は、このファイルの中で xacro の書き方を使うという宣言である。その中に、まず寸法の定数を xacro の <code>property</code> で並べる（ファイルの抜粋。3-6 節でまとめて書く）。</p>
+    </div>
+<pre class="out"><code>  &lt;!-- Define robot constants --&gt;
+  &lt;xacro:property name="base_width" value="0.31"/&gt;
+  &lt;xacro:property name="base_length" value="0.42"/&gt;
+  &lt;xacro:property name="base_height" value="0.18"/&gt;
+
+  &lt;xacro:property name="wheel_radius" value="0.10"/&gt;
+  &lt;xacro:property name="wheel_width" value="0.04"/&gt;
+  &lt;xacro:property name="wheel_ygap" value="0.025"/&gt;
+  &lt;xacro:property name="wheel_zoff" value="0.05"/&gt;
+  &lt;xacro:property name="wheel_xoff" value="0.12"/&gt;
+
+  &lt;xacro:property name="caster_xoff" value="0.14"/&gt;</code></pre>
+    <div class="prose">
+      <p>長さの単位は m である（前のページの 4 節の REP 103）。<code>base_*</code> が台車の大きさ（<code>length</code> が前後の x、<code>width</code> が左右の y、<code>height</code> が高さの z）、<code>wheel_radius</code> と <code>wheel_width</code> が車輪の半径と幅である。<code>wheel_ygap</code> は台車の横の面と車輪の中心の間の隙間、<code>wheel_zoff</code> と <code>wheel_xoff</code> は、台車の中心から見て車輪の中心をどれだけ下と後ろに置くかである。<code>caster_xoff</code> は、キャスターをどれだけ前に置くかである。この後の部品は、数を直接書かずに <code>${base_width}</code> のように定数の名前で書く。寸法を変えるときは、ここだけを直せばよい。</p>
+    </div>
+
+    <h3 id="s3-2">3-2. 台車（base_link）</h3>
+<pre class="out"><code>  &lt;!-- Robot Base --&gt;
+  &lt;link name="base_link"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;box size="${base_length} ${base_width} ${base_height}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+  &lt;/link&gt;</code></pre>
+    <div class="prose">
+      <p>台車は 1 つの link で、名前を <code>base_link</code> にする（前のページの 4 節の REP 105 の、ロボットの体に固定した座標系）。<code>&lt;visual&gt;</code> は見た目で、<code>&lt;geometry&gt;</code> が形（ここでは箱）、<code>&lt;material&gt;</code> が色（<code>rgba</code> は赤・緑・青・不透明さを 0〜1 で書く。ここでは水色）である。箱は、link の座標系の原点を中心に置かれる。つまり <code>base_link</code> の原点は台車の箱の中心になる（図 1）。<code>&lt;visual&gt;</code> は見た目だけで、ぶつかる形や重さには使われない（6 節で別に足す）。</p>
+    </div>
+
+    <h3 id="s3-3">3-3. 地面の上の点（base_footprint）</h3>
+<pre class="out"><code>  &lt;!-- Robot Footprint --&gt;
+  &lt;link name="base_footprint"/&gt;
+
+  &lt;joint name="base_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="base_footprint"/&gt;
+    &lt;origin xyz="0.0 0.0 ${-(wheel_radius+wheel_zoff)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;</code></pre>
+    <div class="prose">
+      <p><span class="term"><code>base_footprint</code></span> は、形を持たない link で、台車の中心を地面に投影した点に置く。地面の上の 2 次元の位置を扱うパッケージが、この座標系を使う（たとえば Nav2 の AMCL は、公式の手引きの最終形の設定で <code>base_frame_id: "base_footprint"</code> としている）。</p>
+      <p><code>&lt;joint&gt;</code> が、<code>base_link</code>（親）と <code>base_footprint</code>（子）をつなぐ。<code>type="fixed"</code> は動かない joint、<code>&lt;origin&gt;</code> の <code>xyz</code> は親から見た子の位置、<code>rpy</code> は向き（roll・pitch・yaw）で、前のページの <code>static_transform_publisher</code> の引数と同じ意味である。高さは <code>-(wheel_radius+wheel_zoff)</code>、つまり車輪の半径 0.10 m と車輪の中心の下げ 0.05 m を足した 0.15 m だけ下で、車輪の下端（地面）の高さに当たる（図 1 の左）。</p>
+      <p>公式の原稿は、Nav2 が <code>base_footprint</code> を円形の footprint（ロボットの外形）の中心に使う、と書いている。Jazzy の Nav2 の costmap が外形の中心に使う座標系は、parameter の <code>robot_base_frame</code> で決まり、既定は <code>base_link</code> である（公式の手引きの最終形の設定でも <code>base_link</code>）。<code>sam_bot</code> では <code>base_footprint</code> が <code>base_link</code> の真下にあり、地面の上の位置は同じなので、どちらを使っても外形の位置は変わらない。外形は Setting Up the Robot's Footprint の章で扱う。</p>
+    </div>
+
+    <h3 id="s3-4">3-4. 駆動の車輪（マクロで 2 つ）</h3>
+<pre class="out"><code>  &lt;!-- Wheels --&gt;
+  &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
+    &lt;link name="${prefix}_link"&gt;
+      &lt;visual&gt;
+        &lt;origin xyz="0 0 0" rpy="${pi/2} 0 0"/&gt;
+        &lt;geometry&gt;
+            &lt;cylinder radius="${wheel_radius}" length="${wheel_width}"/&gt;
+        &lt;/geometry&gt;
+        &lt;material name="Gray"&gt;
+          &lt;color rgba="0.5 0.5 0.5 1.0"/&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+    &lt;/link&gt;
+
+    &lt;joint name="${prefix}_joint" type="continuous"&gt;
+      &lt;parent link="base_link"/&gt;
+      &lt;child link="${prefix}_link"/&gt;
+      &lt;origin xyz="${x_reflect*wheel_xoff} ${y_reflect*(base_width/2+wheel_ygap)} ${-wheel_zoff}" rpy="0 0 0"/&gt;
+      &lt;axis xyz="0 1 0"/&gt;
+    &lt;/joint&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;xacro:wheel prefix="drivewhl_l" x_reflect="-1" y_reflect="1" /&gt;
+  &lt;xacro:wheel prefix="drivewhl_r" x_reflect="-1" y_reflect="-1" /&gt;</code></pre>
+    <div class="prose">
+      <p>左右の車輪は同じ形なので、xacro の <code>macro</code> で 1 回だけ書き、最後の 2 行で 2 つ作る。マクロの引数は 3 つで、<code>prefix</code> は link と joint の名前の頭（<code>drivewhl_l</code> から <code>drivewhl_l_link</code> と <code>drivewhl_l_joint</code> ができる）、<code>x_reflect</code> と <code>y_reflect</code> は、位置の x と y に掛ける 1 か −1 である（−1 で前後・左右を反対にする）。</p>
+      <ul>
+        <li>見た目: 半径 0.10 m・幅 0.04 m の円柱（<code>cylinder</code>）。円柱は link の z の軸に沿って立つ形で置かれるので、<code>rpy="${pi/2} 0 0"</code>（x の軸のまわりに 90 度）で横に倒し、車軸を y の向きにする。</li>
+        <li><code>type="continuous"</code>: 角度の限りなく回り続けられる joint。<code>&lt;axis xyz="0 1 0"/&gt;</code> で、回る軸を子の座標系の y（車軸の向き）にする。</li>
+        <li>位置: x は <code>-1 × 0.12</code> で台車の中心から後ろへ 0.12 m、y は <code>±(0.31/2 + 0.025)</code> で左右へ 0.18 m、z は 0.05 m 下である（図 1）。<code>y_reflect="1"</code> の <code>drivewhl_l</code> が左（y が正）、<code>-1</code> の <code>drivewhl_r</code> が右である。</li>
+      </ul>
+    </div>
+
+    <h3 id="s3-5">3-5. キャスター</h3>
+<pre class="out"><code>  &lt;!-- Caster Wheel --&gt;
+  &lt;link name="front_caster"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;sphere radius="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+  &lt;/link&gt;
+
+  &lt;joint name="caster_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="front_caster"/&gt;
+    &lt;origin xyz="${caster_xoff} 0.0 ${-(base_height/2)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;</code></pre>
+    <div class="prose">
+      <p>前のキャスターは、簡単にするために球で表し、<code>fixed</code> の joint で台車の前の下の面（前へ 0.14 m、下へ 0.09 m）に付ける。実物のキャスターは向きを変えて転がるが、Nav2 から見ればロボットを支えるだけなので、ここでは動かない部品にしておく。球の半径は <code>wheel_radius+wheel_zoff-(base_height/2)</code> で、0.10 + 0.05 − 0.09 = 0.06 m になる。中心が地面から 0.06 m の高さにあるので、球の下端は地面に接する（図 1 の左。車輪の下端と同じ高さ）。</p>
+    </div>
+
+    <h3 id="s3-6">3-6. ファイルに書く</h3>
+    <div class="prose">
+      <p>3-1 節から 3-5 節をまとめて、<code>src/description/sam_bot_description.urdf</code> に書く。次のコマンドは、<code>cat &gt; ファイル &lt;&lt;'EOF'</code> から <code>EOF</code> の行までを、そのままファイルに書き出す。<code>'EOF'</code> を引用符で囲むと、中の <code>${…}</code> がシェルに置き換えられず、そのまま書き出される。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/src/description/sam_bot_description.urdf</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; src/description/sam_bot_description.urdf &lt;&lt;'EOF'
+&lt;?xml version="1.0"?&gt;
+&lt;robot name="sam_bot" xmlns:xacro="http://ros.org/wiki/xacro"&gt;
+
+  &lt;!-- Define robot constants --&gt;
+  &lt;xacro:property name="base_width" value="0.31"/&gt;
+  &lt;xacro:property name="base_length" value="0.42"/&gt;
+  &lt;xacro:property name="base_height" value="0.18"/&gt;
+
+  &lt;xacro:property name="wheel_radius" value="0.10"/&gt;
+  &lt;xacro:property name="wheel_width" value="0.04"/&gt;
+  &lt;xacro:property name="wheel_ygap" value="0.025"/&gt;
+  &lt;xacro:property name="wheel_zoff" value="0.05"/&gt;
+  &lt;xacro:property name="wheel_xoff" value="0.12"/&gt;
+
+  &lt;xacro:property name="caster_xoff" value="0.14"/&gt;
+
+  &lt;!-- Robot Base --&gt;
+  &lt;link name="base_link"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;box size="${base_length} ${base_width} ${base_height}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+  &lt;/link&gt;
+
+  &lt;!-- Robot Footprint --&gt;
+  &lt;link name="base_footprint"/&gt;
+
+  &lt;joint name="base_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="base_footprint"/&gt;
+    &lt;origin xyz="0.0 0.0 ${-(wheel_radius+wheel_zoff)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;
+
+  &lt;!-- Wheels --&gt;
+  &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
+    &lt;link name="${prefix}_link"&gt;
+      &lt;visual&gt;
+        &lt;origin xyz="0 0 0" rpy="${pi/2} 0 0"/&gt;
+        &lt;geometry&gt;
+            &lt;cylinder radius="${wheel_radius}" length="${wheel_width}"/&gt;
+        &lt;/geometry&gt;
+        &lt;material name="Gray"&gt;
+          &lt;color rgba="0.5 0.5 0.5 1.0"/&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+    &lt;/link&gt;
+
+    &lt;joint name="${prefix}_joint" type="continuous"&gt;
+      &lt;parent link="base_link"/&gt;
+      &lt;child link="${prefix}_link"/&gt;
+      &lt;origin xyz="${x_reflect*wheel_xoff} ${y_reflect*(base_width/2+wheel_ygap)} ${-wheel_zoff}" rpy="0 0 0"/&gt;
+      &lt;axis xyz="0 1 0"/&gt;
+    &lt;/joint&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;xacro:wheel prefix="drivewhl_l" x_reflect="-1" y_reflect="1" /&gt;
+  &lt;xacro:wheel prefix="drivewhl_r" x_reflect="-1" y_reflect="-1" /&gt;
+
+  &lt;!-- Caster Wheel --&gt;
+  &lt;link name="front_caster"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;sphere radius="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+  &lt;/link&gt;
+
+  &lt;joint name="caster_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="front_caster"/&gt;
+    &lt;origin xyz="${caster_xoff} 0.0 ${-(base_height/2)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;
+
+&lt;/robot&gt;
+EOF</code></pre>
+    <div class="prose">
+      <p>ファイルの名前は <code>.urdf</code> だが、中に xacro の書き方を含むので、使う前に <code>xacro</code> で展開する（定数とマクロを置き換えて、ふつうの URDF にする）。展開したものを、URDF を読んで木の形を表示する道具 <code>check_urdf</code> に渡して、書き誤りが無いかを確かめる。</p>
+    </div>
+<pre class="cmd"><code># T1
+xacro src/description/sam_bot_description.urdf &gt; /tmp/sam_bot.urdf
+
+check_urdf /tmp/sam_bot.urdf</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>robot name is: sam_bot
+---------- Successfully Parsed XML ---------------
+root Link: base_link has 4 child(ren)
+    child(1):  base_footprint
+    child(2):  front_caster
+    child(3):  drivewhl_l_link
+    child(4):  drivewhl_r_link</code></pre>
+      <div class="prose">
+        <p>木の根（親を持たない link）が <code>base_link</code> で、その子が 4 つある、という表示である。前のページで見たとおり、木なので根は 1 つで、どの link も親は 1 つである。XML の閉じ忘れや、joint の親と子の名前の誤りがあると、<code>Successfully Parsed XML</code> の代わりにエラーが出る（xacro の書き誤りは、その前の <code>xacro</code> のコマンドがエラーを出す）。<code>/tmp/sam_bot.urdf</code> は確かめるための一時のファイルで、残しておく必要はない。</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">4. ビルドして起動する</h2>
+    <div class="prose">
+      <p>URDF を読んで tf を配り、画面に描くには、<code>robot_state_publisher</code> と RViz2 などを起動する。その起動のしかたを launch file に書き、パッケージをビルドする。</p>
+    </div>
+
+    <h3 id="s4-1">4-1. 依存するパッケージを書く</h3>
+    <div class="prose">
+      <p><code>package.xml</code> に、このパッケージを動かすのに要るパッケージ（実行時の依存。<span class="term"><code>exec_depend</code></span>）を書く。2 節で作られた <code>package.xml</code> の <code>&lt;buildtool_depend&gt;</code> の行の後ろに 5 行を足したものを、ファイルの全体として書き直す。このブロックは、2 節で自動で入った <code>&lt;maintainer&gt;</code> の行を、仮の値（<code>Your Name</code> と <code>you@example.com</code>）に置き換える。自分の名前とメールアドレスにしたいときは、実行する前に、ブロックの中のその行を直してから実行する（どちらでも、このページの実習には影響しない）。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/package.xml</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; package.xml &lt;&lt;'EOF'
+&lt;?xml version="1.0"?&gt;
+&lt;?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?&gt;
+&lt;package format="3"&gt;
+  &lt;name&gt;sam_bot_description&lt;/name&gt;
+  &lt;version&gt;0.0.0&lt;/version&gt;
+  &lt;description&gt;TODO: Package description&lt;/description&gt;
+  &lt;maintainer email="you@example.com"&gt;Your Name&lt;/maintainer&gt;
+  &lt;license&gt;TODO: License declaration&lt;/license&gt;
+
+  &lt;buildtool_depend&gt;ament_cmake&lt;/buildtool_depend&gt;
+
+  &lt;exec_depend&gt;joint_state_publisher&lt;/exec_depend&gt;
+  &lt;exec_depend&gt;joint_state_publisher_gui&lt;/exec_depend&gt;
+  &lt;exec_depend&gt;robot_state_publisher&lt;/exec_depend&gt;
+  &lt;exec_depend&gt;rviz2&lt;/exec_depend&gt;
+  &lt;exec_depend&gt;xacro&lt;/exec_depend&gt;
+
+  &lt;test_depend&gt;ament_lint_auto&lt;/test_depend&gt;
+  &lt;test_depend&gt;ament_lint_common&lt;/test_depend&gt;
+
+  &lt;export&gt;
+    &lt;build_type&gt;ament_cmake&lt;/build_type&gt;
+  &lt;/export&gt;
+&lt;/package&gt;
+EOF</code></pre>
+    <div class="prose">
+      <p>公式の原稿は、RViz の依存を <code>rviz</code> と書いている。これは ROS 1 の時代の名前で、ROS 2 のパッケージの名前は <code>rviz2</code> である（公式の手引きの最終形の <code>package.xml</code> も <code>rviz2</code>）。<code>colcon build</code> は <code>exec_depend</code> のパッケージが入っているかを確かめないので、<code>rviz</code> のままでもビルドは通る（作成時の環境で確かめた）。けれども、依存を自動で入れる rosdep（Local Installation の章で使った）は <code>rviz</code> を解決できない。作成時の環境で、名前の解決だけを試す <code>rosdep resolve rviz</code> は「<code>ERROR: no rosdep rule for 'rviz'</code>」と表示した（<code>rviz2</code> なら <code>ros-jazzy-rviz2</code> に解決した）。ここでは <code>rviz2</code> と書く。</p>
+    </div>
+
+    <h3 id="s4-2">4-2. launch file を書く</h3>
+    <div class="prose">
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/launch/display.launch.py</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; launch/display.launch.py &lt;&lt;'EOF'
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition, UnlessCondition
+from launch.substitutions import Command, LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+import os
+
+def generate_launch_description():
+    pkg_share = FindPackageShare(package='sam_bot_description').find('sam_bot_description')
+    default_model_path = os.path.join(pkg_share, 'src', 'description', 'sam_bot_description.urdf')
+    default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
+
+    robot_state_publisher_node = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{'robot_description': Command(['xacro ', LaunchConfiguration('model')])}]
+    )
+    joint_state_publisher_node = Node(
+        package='joint_state_publisher',
+        executable='joint_state_publisher',
+        name='joint_state_publisher',
+        parameters=[{'robot_description': Command(['xacro ', default_model_path])}],
+        condition=UnlessCondition(LaunchConfiguration('gui'))
+    )
+    joint_state_publisher_gui_node = Node(
+        package='joint_state_publisher_gui',
+        executable='joint_state_publisher_gui',
+        name='joint_state_publisher_gui',
+        condition=IfCondition(LaunchConfiguration('gui'))
+    )
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        output='screen',
+        arguments=['-d', LaunchConfiguration('rvizconfig')],
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument(name='gui', default_value='True', description='Flag to enable joint_state_publisher_gui'),
+        DeclareLaunchArgument(name='model', default_value=default_model_path, description='Absolute path to robot model file'),
+        DeclareLaunchArgument(name='rvizconfig', default_value=default_rviz_config_path, description='Absolute path to rviz config file'),
+        joint_state_publisher_node,
+        joint_state_publisher_gui_node,
+        robot_state_publisher_node,
+        rviz_node
+    ])
+EOF</code></pre>
+    <div class="prose">
+      <p>関数 <code>generate_launch_description</code> が、起動する node の一覧を返す。この launch file は、公式の原稿のとおりで、ROS 2 の公式の <code>urdf_tutorial</code> の launch file を基にしたものである。</p>
+      <ul>
+        <li><code>robot_state_publisher</code>: parameter の <code>robot_description</code> に、URDF の文字列を渡す。<code>Command(['xacro ', …])</code> は、起動のときに <code>xacro</code> のコマンドを実行し、その出力（展開した URDF）を値にする書き方である。</li>
+        <li><code>joint_state_publisher</code> と <code>joint_state_publisher_gui</code>: 回る joint の角度を配る node（5 節）。launch の引数 <code>gui</code> が <code>True</code>（既定）ならスライダーの窓の付いた <code>joint_state_publisher_gui</code> を、<code>False</code> ならスライダーの無い <code>joint_state_publisher</code> を起動する（<code>IfCondition</code>・<code>UnlessCondition</code>）。</li>
+        <li><code>rviz2</code>: <code>-d</code> で 4-3 節の設定のファイルを読んで起動する。</li>
+        <li><code>return</code> の中の <code>DeclareLaunchArgument</code> の 3 つが、起動のときに <code>gui:=False</code> のように変えられる引数である。<code>model</code> の既定は、インストールした先の URDF のパスである。</li>
+      </ul>
+    </div>
+
+    <h3 id="s4-3">4-3. RViz2 の設定を書く</h3>
+    <div class="prose">
+      <p>RViz2 は、何をどう描くかの設定をファイルに保存できる。起動してすぐにロボットが見えるように、公式の原稿の設定を使う。Grid（地面の格子）・RobotModel（URDF の見た目）・TF（座標系の軸と名前）の 3 つを描き、基準の座標系（<span class="term">Fixed Frame</span>。画面に描くものを、どの座標系から見た位置で描くか）を <code>base_link</code> にしている。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/rviz/config.rviz</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; rviz/config.rviz &lt;&lt;'EOF'
+Panels:
+  - Class: rviz_common/Displays
+    Help Height: 78
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /Status1
+        - /RobotModel1/Links1
+        - /TF1
+      Splitter Ratio: 0.5
+    Tree Height: 557
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 1
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Name: Grid
+    - Alpha: 0.6
+      Class: rviz_default_plugins/RobotModel
+      Description Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /robot_description
+      Enabled: true
+      Name: RobotModel
+      Visual Enabled: true
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Marker Scale: 0.3
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: base_link
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+      Line color: 128; 128; 0
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Target Frame: &lt;Fixed Frame&gt;
+      Value: Orbit (rviz)
+    Saved: ~
+EOF</code></pre>
+
+    <h3 id="s4-4">4-4. インストールするフォルダを書く</h3>
+    <div class="prose">
+      <p>ビルドしたパッケージは、workspace の <code>install</code> の中から使われる。URDF・launch file・RViz2 の設定を <code>install</code> に写すように、<code>CMakeLists.txt</code> に <code>install(DIRECTORY …)</code> を足す。2 節で作られたファイルの <code>if(BUILD_TESTING)</code> の前に 4 行を足したものを、ファイルの全体として書き直す。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/CMakeLists.txt</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; CMakeLists.txt &lt;&lt;'EOF'
+cmake_minimum_required(VERSION 3.8)
+project(sam_bot_description)
+
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+# find dependencies
+find_package(ament_cmake REQUIRED)
+# uncomment the following section in order to fill in
+# further dependencies manually.
+# find_package(&lt;dependency&gt; REQUIRED)
+
+install(
+  DIRECTORY src launch rviz
+  DESTINATION share/${PROJECT_NAME}
+)
+
+if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)
+  # the following line skips the linter which checks for copyrights
+  # comment the line when a copyright and license is added to all source files
+  set(ament_cmake_copyright_FOUND TRUE)
+  # the following line skips cpplint (only works in a git repo)
+  # comment the line when this package is in a git repo and when
+  # a copyright and license is added to all source files
+  set(ament_cmake_cpplint_FOUND TRUE)
+  ament_lint_auto_find_test_dependencies()
+endif()
+
+ament_package()
+EOF</code></pre>
+    <div class="prose">
+      <p><code>DIRECTORY src launch rviz</code> の 3 つのフォルダが、<code>install/sam_bot_description/share/sam_bot_description/</code> の下に写される。4-2 節の launch file が <code>FindPackageShare</code> で探すのは、この <code>share</code> のフォルダである。</p>
+    </div>
+
+    <h3 id="s4-5">4-5. ビルドする</h3>
+    <div class="prose">
+      <p>workspace の直下（<code>~/sam_bot_ws</code>）に移って、ビルドする。公式の原稿は「プロジェクトの直下で」としか書いていないが、<code>colcon build</code> は、実行したフォルダに <code>build</code>・<code>install</code>・<code>log</code> を作るので、workspace の直下で実行する。</p>
+    </div>
+<pre class="cmd"><code># T1
+cd ~/sam_bot_ws
+
+colcon build
+
+source install/setup.bash</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>Starting &gt;&gt;&gt; sam_bot_description
+Finished &lt;&lt;&lt; sam_bot_description [3.36s]
+
+Summary: 1 package finished [3.80s]</code></pre>
+      <div class="prose">
+        <p><code>Summary: 1 package finished</code> が出れば、ビルドは通った（秒数は環境によって変わる）。<code>source install/setup.bash</code> は、ビルドしたパッケージを <code>ros2</code> のコマンドから使えるようにする読み込みで、何も表示しない。新しいターミナルを開いたときは、<code>source /opt/ros/jazzy/setup.bash</code> の後に、これも実行する。</p>
+        <p>URDF などを直したら、<code>colcon build</code> をやり直す（ビルドで <code>install</code> に写したものが使われるため）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5">
+    <h2 id="s5">5. 起動して確かめる</h2>
+
+    <h3 id="s5-1">5-1. RViz2 で見る</h3>
+<pre class="cmd"><code># T1
+ros2 launch sam_bot_description display.launch.py</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+      <div class="prose">
+        <p>窓が 2 つ開く。1 つは RViz2 で、水色の箱の台車、灰色の 2 つの車輪、水色の球のキャスターが描かれる。RobotModel の透明度の設定（<code>Alpha: 0.6</code>）で、少し透けて見える。各 link の原点には、TF の表示による赤・緑・青の 3 本の軸（x・y・z）と、link の名前が描かれる。もう 1 つは、車輪の角度を変えるスライダーの窓（Joint State Publisher）である（5-3 節で使う）。</p>
+        <p>ロボットが小さく見えるときや、向きが見にくいときは、RViz2 の中央の 3 次元の表示の上で、左のボタンを押したままドラッグして視点を回し、マウスのホイールで近づく。T1 は launch が使い続け、起動した node のログが出る（起動のときに数行出た後は、ほとんど増えない）。</p>
+        <p>画面が出ずにエラーで終わるときは、表示に出たパッケージの名前を手がかりに、2 節のパッケージの導入と、4-5 節の <code>source install/setup.bash</code> を確かめる。WSL2 では、画面の窓は WSLg（環境構築の章）で Windows の側に出る。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>RViz2 でロボットを見ることは、Nav2 を動かすのに必須ではない。けれども、URDF の寸法や joint の位置の誤りは、数字を読むより画面で見たほうが早く気づける。<code>robot_state_publisher</code> が正しい関係を配っているかを確かめる手段として、使うことを勧める。</p>
+    </div>
+
+    <h3 id="s5-2">5-2. 配られている関係を見る</h3>
+    <div class="prose">
+      <p>T1 の launch を動かしたまま、2 つめのターミナル（T2）を開く。まず、固定の関係が流れる <code>/tf_static</code> を 1 回だけ見る。</p>
+    </div>
+<pre class="cmd"><code># T2
+source /opt/ros/jazzy/setup.bash
+
+ros2 topic echo /tf_static --once</code></pre>
+    <div class="prose">
+      <p>T2 では、ROS 2 の標準のコマンドだけを使うので、4-5 節の <code>source install/setup.bash</code> は要らない（<code>sam_bot_description</code> のパッケージを使うときだけ要る）。</p>
+    </div>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>transforms:
+- header:
+    stamp:
+      sec: 1795956168
+      nanosec: 37307035
+    frame_id: base_link
+  child_frame_id: base_footprint
+  transform:
+    translation:
+      x: 0.0
+      y: 0.0
+      z: -0.15000000000000002
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+- header:
+    stamp:
+      sec: 1795956168
+      nanosec: 37307035
+    frame_id: base_link
+  child_frame_id: front_caster
+  transform:
+    translation:
+      x: 0.14
+      y: 0.0
+      z: -0.09
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+---</code></pre>
+      <div class="prose">
+        <p><code>type="fixed"</code> の 2 つの joint（<code>base_link</code> → <code>base_footprint</code> と <code>base_link</code> → <code>front_caster</code>）が、URDF の <code>&lt;origin&gt;</code> の値で配られている（<code>-0.15000000000000002</code> は、xacro が −(0.10 + 0.05) を小数で計算したときの丸めの誤差で、−0.15 と読んでよい）。車輪の 2 つの joint は、ここには無い。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>次に、時間とともに変わる関係が流れる <code>/tf</code> を見る。</p>
+    </div>
+<pre class="cmd"><code># T2
+ros2 topic echo /tf --once</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>transforms:
+- header:
+    stamp:
+      sec: 1795956201
+      nanosec: 354992951
+    frame_id: base_link
+  child_frame_id: drivewhl_l_link
+  transform:
+    translation:
+      x: -0.12
+      y: 0.18
+      z: -0.05
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+- header:
+    stamp:
+      sec: 1795956201
+      nanosec: 354992951
+    frame_id: base_link
+  child_frame_id: drivewhl_r_link
+  transform:
+    translation:
+      x: -0.12
+      y: -0.18
+      z: -0.05
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+---</code></pre>
+      <div class="prose">
+        <p>車輪の 2 つの関係は、こちらに出る。<code>robot_state_publisher</code> は、<code>fixed</code> の joint の関係を、起動したときに <code>/tf_static</code> に配る。<code>continuous</code> のような動く joint の関係は、その joint の今の角度が分からないと計算できないので、角度を <code>/joint_states</code> で受け取ったときに、その角度に付いた時刻で <code>/tf</code> に配る。ただし、受け取った角度の時刻が、前に配った時刻より配る間隔（1 ÷ parameter の <code>publish_frequency</code>。既定は 20 なので 0.05 秒）以上新しいときだけで、それに満たない角度（古い時刻のものや、間隔より短い間に続けて来たもの）は捨てる。</p>
+        <p>角度を配っているのが、<span class="term">joint_state_publisher</span> である。URDF を読み、固定でない joint の角度を、<code>/joint_states</code> という topic（型は <a href="https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/JointState.msg"><code>sensor_msgs/msg/JointState</code></a>）に配る。スライダーの窓の付いた版では、スライダーの値を配る。<code>robot_state_publisher</code> のソースでは、<code>/tf</code> に配る処理は <code>/joint_states</code> を受け取ったときにだけ呼ばれる。<code>joint_state_publisher</code> を起動せずに <code>robot_state_publisher</code> だけを動かすと、<code>/tf</code> の topic はあっても、車輪の関係は届かない。実機のロボットでは、モーターの角度を測る部分（エンコーダーを読むドライバなど）に <code>/joint_states</code> を配らせ、<code>joint_state_publisher</code> の役を担わせる（7 節）。</p>
+        <p>見終わったら、<code>/joint_states</code> も見ておくとよい（<code>ros2 topic echo /joint_states --once</code>。2 つの車輪の joint の名前と、角度 <code>position</code> の 0.0 が並ぶ）。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>最後に、<code>base_link</code> から見た左の車輪の位置を <code>tf2_echo</code> で見る。</p>
+    </div>
+<pre class="cmd"><code># T2
+ros2 run tf2_ros tf2_echo base_link drivewhl_l_link</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>（Waiting for transform の行が 1〜2 行出ることがある。中略）
+At time 1795956205.355181119
+- Translation: [-0.120, 0.180, -0.050]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+- Rotation: in RPY (degree) [0.000, -0.000, 0.000]
+（以下、行列の行が続き、At time からの塊が 1 秒ごとに続く）</code></pre>
+      <div class="prose">
+        <p>3-4 節で計算した位置 (−0.12, 0.18, −0.05) になっている。前のページの固定の関係では <code>At time 0.0</code> だったが、ここでは時刻が付く。<code>/tf</code> で配られる関係は時間とともに変わりうるので、tf2 は時刻ごとの値として持つためである。T2 は止めずにおく。</p>
+      </div>
+    </div>
+
+    <h3 id="s5-3">5-3. 車輪を回す</h3>
+    <div class="prose">
+      <p>スライダーの窓には、<code>drivewhl_l_joint</code> と <code>drivewhl_r_joint</code> の 2 本のスライダーが並ぶ。<code>drivewhl_l_joint</code> のスライダーを動かすと、RViz2 の左の車輪が回り、T2 の <code>tf2_echo</code> の <code>Rotation</code> が変わる。窓の <code>Center</code> のボタンで、角度を 0 に戻せる。</p>
+    </div>
+    <div class="expect">
+      <h4>期待する結果</h4>
+      <div class="prose">
+        <p>T2（左の車輪を 90 度〈1.5708 ラジアン〉にしたとき。抜粋）:</p>
+      </div>
+<pre class="out"><code>At time 1795956535.697777259
+- Translation: [-0.120, 0.180, -0.050]
+- Rotation: in Quaternion (xyzw) [0.000, 0.707, 0.000, 0.707]
+- Rotation: in RPY (radian) [3.142, 1.571, 3.142]
+- Rotation: in RPY (degree) [180.000, 90.000, 180.000]</code></pre>
+      <div class="prose">
+        <p>位置は変わらず、向きだけが変わる。四元数 (0, 0.707, 0, 0.707) は、y の軸（車軸）のまわりに 90 度回したことを表す。RPY の表示が (180, 90, 180) になるのは、1.5708 が π/2（90 度）をわずかに超えるためである。RPY は pitch を −90 度から 90 度の間に収めて表すので、90 度を少し超えた向きは、roll と yaw をどちらも 180 度にした組で表される。90 度より少し手前の角度なら、(0, 89.x, 0) のような表示になると考えられる（作成時には確かめていない）。向きは、四元数で読むほうが確かである。</p>
+        <p>この表示は、スライダーの代わりに、<code>ros2 topic pub</code> で <code>/joint_states</code> に 1.5708 を送って確かめたものである。このとき、スライダーの窓を含め <code>joint_state_publisher</code> は起動せず、<code>robot_state_publisher</code> だけを動かした（角度を配るものが 2 つあると、2 か所からの角度が混ざって届くため。7 節）。また、メッセージに時刻（<code>header: {stamp: now}</code>）を付けた。時刻を付けずに送ったときは、5-2 節の条件で古い角度として捨てられ、車輪の関係が届かなかった。</p>
+        <p>確かめたら、T2 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して <code>tf2_echo</code> を止め、T1 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して launch を止める（RViz2 とスライダーの窓も閉じる）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s6">
+    <h2 id="s6">6. 物理の性質を足す</h2>
+    <div class="prose">
+      <p>ここまでの URDF は見た目（<code>&lt;visual&gt;</code>）だけで、ぶつかる形も重さも無い。シミュレーターでは、このままだとロボットは障害物をすり抜ける。シミュレーターで現実のロボットのように振る舞わせるには、link ごとに次の 2 つを足す。</p>
+      <ul>
+        <li><code>&lt;collision&gt;</code>: ぶつかる形。見た目と同じ形にすることも、計算を軽くするために、より単純な形（箱や円柱）にすることもある。このページでは見た目と同じ形にする。</li>
+        <li><code>&lt;inertial&gt;</code>: 重さ（<code>mass</code>、kg）と慣性モーメント（<code>inertia</code>。回しにくさを表す 3 行 3 列の値）。箱・円柱・球の慣性モーメントは、形と重さから決まる式で計算できるので、その式を xacro のマクロ（<code>box_inertia</code>・<code>cylinder_inertia</code>・<code>sphere_inertia</code>）にして使う。</li>
+      </ul>
+      <p>重さは、台車が 15 kg、車輪とキャスターがそれぞれ 0.5 kg である。慣性モーメントの式の導き方は、このページでは扱わない（ROS 2 の公式の文書の URDF のチュートリアルに、物理の性質の書き方の説明がある。末尾の「次に読むもの」）。</p>
+      <p>台車の重さは、<code>base_link</code> ではなく <code>base_footprint</code> に書く。<code>robot_state_publisher</code> が URDF を読むのに使う <code>kdl_parser</code> は、木の根の link に重さ（<code>&lt;inertial&gt;</code>）があると、「根の link の慣性には対応していない」という警告を出す。<code>sam_bot</code> では根が <code>base_link</code> なので、その子の <code>base_footprint</code> に置いて、警告を避ける。作成時の環境では、根の <code>base_link</code> に重さを書いても、警告が出るだけで止まらず、<code>robot_state_publisher</code> は <code>Robot initialized</code>（URDF を読み終えた知らせ）まで進んだ。公式の原稿の注記は、<code>base_footprint</code> には形の無い link なので <code>&lt;collision&gt;</code> も <code>&lt;inertial&gt;</code> も足さないとしているが、原稿の手順と最終形のファイルは、上のとおり台車の重さを <code>base_footprint</code> に置いている。</p>
+      <p>3-6 節のファイルに、マクロと 3 つの部品の <code>&lt;collision&gt;</code>・<code>&lt;inertial&gt;</code> を足したものを、ファイルの全体として書き直す。T1 で、パッケージのフォルダに戻ってから実行する。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/src/description/sam_bot_description.urdf</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cd ~/sam_bot_ws/src/sam_bot_description
+
+cat &gt; src/description/sam_bot_description.urdf &lt;&lt;'EOF'
+&lt;?xml version="1.0"?&gt;
+&lt;robot name="sam_bot" xmlns:xacro="http://ros.org/wiki/xacro"&gt;
+
+  &lt;!-- Define robot constants --&gt;
+  &lt;xacro:property name="base_width" value="0.31"/&gt;
+  &lt;xacro:property name="base_length" value="0.42"/&gt;
+  &lt;xacro:property name="base_height" value="0.18"/&gt;
+
+  &lt;xacro:property name="wheel_radius" value="0.10"/&gt;
+  &lt;xacro:property name="wheel_width" value="0.04"/&gt;
+  &lt;xacro:property name="wheel_ygap" value="0.025"/&gt;
+  &lt;xacro:property name="wheel_zoff" value="0.05"/&gt;
+  &lt;xacro:property name="wheel_xoff" value="0.12"/&gt;
+
+  &lt;xacro:property name="caster_xoff" value="0.14"/&gt;
+
+  &lt;!-- Define inertial property macros  --&gt;
+  &lt;xacro:macro name="box_inertia" params="m w h d"&gt;
+    &lt;inertial&gt;
+      &lt;origin xyz="0 0 0" rpy="${pi/2} 0 ${pi/2}"/&gt;
+      &lt;mass value="${m}"/&gt;
+      &lt;inertia ixx="${(m/12) * (h*h + d*d)}" ixy="0.0" ixz="0.0" iyy="${(m/12) * (w*w + d*d)}" iyz="0.0" izz="${(m/12) * (w*w + h*h)}"/&gt;
+    &lt;/inertial&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;xacro:macro name="cylinder_inertia" params="m r h"&gt;
+    &lt;inertial&gt;
+      &lt;origin xyz="0 0 0" rpy="${pi/2} 0 0" /&gt;
+      &lt;mass value="${m}"/&gt;
+      &lt;inertia ixx="${(m/12) * (3*r*r + h*h)}" ixy = "0" ixz = "0" iyy="${(m/12) * (3*r*r + h*h)}" iyz = "0" izz="${(m/2) * (r*r)}"/&gt;
+    &lt;/inertial&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;xacro:macro name="sphere_inertia" params="m r"&gt;
+    &lt;inertial&gt;
+      &lt;mass value="${m}"/&gt;
+      &lt;inertia ixx="${(2/5) * m * (r*r)}" ixy="0.0" ixz="0.0" iyy="${(2/5) * m * (r*r)}" iyz="0.0" izz="${(2/5) * m * (r*r)}"/&gt;
+    &lt;/inertial&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;!-- Robot Base --&gt;
+  &lt;link name="base_link"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;box size="${base_length} ${base_width} ${base_height}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+    &lt;collision&gt;
+      &lt;geometry&gt;
+        &lt;box size="${base_length} ${base_width} ${base_height}"/&gt;
+      &lt;/geometry&gt;
+    &lt;/collision&gt;
+  &lt;/link&gt;
+
+  &lt;!-- Robot Footprint --&gt;
+  &lt;link name="base_footprint"&gt;
+     &lt;xacro:box_inertia m="15" w="${base_width}" d="${base_length}" h="${base_height}"/&gt;
+  &lt;/link&gt;
+
+  &lt;joint name="base_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="base_footprint"/&gt;
+    &lt;origin xyz="0.0 0.0 ${-(wheel_radius+wheel_zoff)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;
+
+  &lt;!-- Wheels --&gt;
+  &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
+    &lt;link name="${prefix}_link"&gt;
+      &lt;visual&gt;
+        &lt;origin xyz="0 0 0" rpy="${pi/2} 0 0"/&gt;
+        &lt;geometry&gt;
+            &lt;cylinder radius="${wheel_radius}" length="${wheel_width}"/&gt;
+        &lt;/geometry&gt;
+        &lt;material name="Gray"&gt;
+          &lt;color rgba="0.5 0.5 0.5 1.0"/&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+
+      &lt;collision&gt;
+        &lt;origin xyz="0 0 0" rpy="${pi/2} 0 0"/&gt;
+        &lt;geometry&gt;
+          &lt;cylinder radius="${wheel_radius}" length="${wheel_width}"/&gt;
+        &lt;/geometry&gt;
+      &lt;/collision&gt;
+
+      &lt;xacro:cylinder_inertia m="0.5" r="${wheel_radius}" h="${wheel_width}"/&gt;
+    &lt;/link&gt;
+
+    &lt;joint name="${prefix}_joint" type="continuous"&gt;
+      &lt;parent link="base_link"/&gt;
+      &lt;child link="${prefix}_link"/&gt;
+      &lt;origin xyz="${x_reflect*wheel_xoff} ${y_reflect*(base_width/2+wheel_ygap)} ${-wheel_zoff}" rpy="0 0 0"/&gt;
+      &lt;axis xyz="0 1 0"/&gt;
+    &lt;/joint&gt;
+  &lt;/xacro:macro&gt;
+
+  &lt;xacro:wheel prefix="drivewhl_l" x_reflect="-1" y_reflect="1" /&gt;
+  &lt;xacro:wheel prefix="drivewhl_r" x_reflect="-1" y_reflect="-1" /&gt;
+
+  &lt;!-- Caster Wheel --&gt;
+  &lt;link name="front_caster"&gt;
+    &lt;visual&gt;
+      &lt;geometry&gt;
+        &lt;sphere radius="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+      &lt;/geometry&gt;
+      &lt;material name="Cyan"&gt;
+        &lt;color rgba="0 1.0 1.0 1.0"/&gt;
+      &lt;/material&gt;
+    &lt;/visual&gt;
+
+    &lt;collision&gt;
+      &lt;origin xyz="0 0 0" rpy="0 0 0"/&gt;
+      &lt;geometry&gt;
+        &lt;sphere radius="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+      &lt;/geometry&gt;
+    &lt;/collision&gt;
+
+    &lt;xacro:sphere_inertia m="0.5" r="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+  &lt;/link&gt;
+
+  &lt;joint name="caster_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="front_caster"/&gt;
+    &lt;origin xyz="${caster_xoff} 0.0 ${-(base_height/2)}" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;
+
+&lt;/robot&gt;
+EOF</code></pre>
+    <div class="prose">
+      <p>このファイルは、公式の手引きの最終形の URDF（<code>navigation2_tutorials</code> の <code>sam_bot_description.urdf</code>）の、センサー（IMU・LIDAR・カメラ）より前の部分と同じである（作成時の環境で、どちらも <code>xacro</code> で展開し、空白と注釈を除いて比べた）。ビルドし直して、起動する。</p>
+    </div>
+<pre class="cmd"><code># T1
+cd ~/sam_bot_ws
+
+colcon build
+
+source install/setup.bash
+
+ros2 launch sam_bot_description display.launch.py</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+      <div class="prose">
+        <p>ビルドの表示は 4-5 節と同じで、見た目も 5-1 節と同じである。T1 のログに <code>kdl_parser</code> の警告（<code>The root link base_link has an inertia specified in the URDF</code> で始まる行）が出ないことを確かめる。</p>
+        <p>ぶつかる形は、RViz2 の左の Displays の欄で確かめる（図 2）。RobotModel の左の三角を押して項目を開き、<code>Collision Enabled</code> にチェックを入れると、<code>&lt;collision&gt;</code> の形が描かれる。<code>Visual Enabled</code> のチェックを外すと、見た目が消えて、ぶつかる形だけが見える。このページでは見た目と同じ形にしたので、形は同じに見える。</p>
+      </div>
+    </div>
+    <figure id="fig2">
+      <div class="diagram">
+        <svg viewBox="0 0 420 250" role="img" aria-label="RViz2 の左の Displays の欄の模式図。上から Global Options、Global Status、Grid、RobotModel、TF の行が並び、RobotModel の行を開くと、その下に Visual Enabled と Collision Enabled の行がある。Visual Enabled にはチェックがあり、Collision Enabled にはチェックが無い。ここにチェックを入れる。">
+          <rect class="d-box" x="10" y="10" width="400" height="230" rx="4"/>
+          <text class="d-name" x="24" y="36">Displays</text>
+          <line class="d-line" x1="10" y1="48" x2="410" y2="48"/>
+          <text class="d-labj" x="40" y="72">Global Options</text>
+          <text class="d-labj" x="40" y="96">Global Status</text>
+          <text class="d-labj" x="40" y="120">Grid</text>
+          <text class="d-labj" x="26" y="144">▼</text>
+          <text class="d-labj" x="40" y="144">RobotModel</text>
+          <text class="d-labj" x="64" y="168">Visual Enabled</text>
+          <rect class="d-check" x="300" y="157" width="14" height="14"/>
+          <text class="d-labj" x="64" y="192">Collision Enabled</text>
+          <rect class="d-box" x="300" y="181" width="14" height="14"/>
+          <text class="d-labj" x="324" y="192">← ここ</text>
+          <text class="d-labj" x="40" y="222">TF</text>
+        </svg>
+      </div>
+      <figcaption>図 2　RViz2 の左の Displays の欄の模式図。塗りつぶした四角はチェックが入っていること、白い四角は入っていないことを表す。RobotModel の項目のうち、<code>Visual Enabled</code> と <code>Collision Enabled</code> のほかの項目と、各行のチェックの欄は省いた。実際の並びや見た目は、版によって違うことがある。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>確かめたら、T1 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して止める。シミュレーターで <code>sam_bot</code> を動かすには、ほかにも多くの準備が要る。特に、ロボットの車輪を回す仕組み（シミュレーターの plugin）が無い。それは、次の Setting Up The SDF の章から、シミュレーター用の SDF の側に足していく。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s7">
+    <h2 id="s7">7. 製品に組み込むなら</h2>
+    <div class="prose">
+      <ul>
+        <li><strong>URDF を取り付け位置の正本にする</strong>。前のページの 5 節のとおり、センサーの取り付け位置がずれていると、見えた障害物の位置がずれる。URDF を 1 か所の正本にし、寸法は CAD の図面や実物の測定から起こす。寸法は xacro の定数にまとめ、取り付けを変えたら URDF を直す。見た目に CAD の形（mesh。3D の形のファイル）を使うこともできるが、ぶつかる形は計算が軽い単純な形にすることが多い。</li>
+        <li><strong>動く joint の角度は実機が配る</strong>。このページでは <code>joint_state_publisher</code> のスライダーが車輪の角度を配ったが、実機では、モーターのエンコーダー（回転を数えるセンサー）を読むドライバなどが <code>/joint_states</code> を配るように作る。<code>joint_state_publisher</code> を実機で同時に起動すると、同じ joint の角度が 2 か所から届いて混ざるので、起動しない。</li>
+        <li><strong>座標系の名前を Nav2 の設定とそろえる</strong>。URDF の link の名前が、そのまま tf の座標系の名前になる。Nav2 の costmap の <code>robot_base_frame</code>（既定 <code>base_link</code>）や AMCL の <code>base_frame_id</code> などの設定と、URDF の名前を見比べる。木の根を <code>base_link</code> にするか <code>base_footprint</code> にするかはロボットによって違う（Quickstart の章の TurtleBot 3 は <code>base_footprint</code> が根で、<code>sam_bot</code> は <code>base_link</code> が根）。どちらでも、Nav2 が求める <code>odom</code> → <code>base_link</code> の関係が木の中でつながるように、odometry を配る側の設定（Setting Up Odometry の章）とそろえる。</li>
+        <li><strong>変更は画面と数字の両方で確かめる</strong>。URDF を直したら、<code>check_urdf</code> で木の形を、RViz2 で見た目を、<code>tf2_echo</code> でセンサーの位置の数字を確かめる。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s8">
+    <h2 id="s8">次に読むもの・出典</h2>
+    <div class="prose">
+      <p>次のページ（Setting Up The SDF）では、Gazebo が読む SDF で <code>sam_bot</code> を書き直す（準備中）。URDF と xacro をもっと詳しく知りたいときは、ROS 2 の公式の文書の <a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/URDF-Main.html">URDF のチュートリアル</a>（見た目の書き方・動く joint・<a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Adding-Physical-and-Collision-Properties-to-a-URDF-Model.html">物理の性質</a>・<a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/URDF/Using-Xacro-to-Clean-Up-a-URDF-File.html">xacro</a> を扱う）が詳しい。launch file の書き方は、同じく <a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Launch/Launch-system.html">Launch のチュートリアル</a>にある。このページに出てきた用語は、<a href="glossary.html">用語集</a>にまとめてある。</p>
+      <p>出典: Nav2 の公式の文書「<a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf/">Setting Up The URDF</a>」（原稿: <a href="https://github.com/ros-navigation/docs.nav2.org/blob/b22554c/docs/configuration_and_development/first_time_robot_setup_guide/urdf/setup_urdf.md"><code>urdf/setup_urdf.md</code></a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成し、説明の追加（1 節の SDF との関係、2 節の workspace の場所、3 節の図と寸法の読み方、3-6 節の <code>check_urdf</code>、5-2 節・5-3 節の tf の確かめ、6 節の <code>kdl_parser</code> の警告の確かめ、7 節など）と、変更（<code>package.xml</code> の <code>rviz</code> を <code>rviz2</code> に、2 節に <code>sudo apt upgrade</code> を、シミュレーターの plugin を足す先を原稿の「この URDF」から Jazzy 向けの手引きの流れに合わせて SDF に、<code>package.xml</code> と <code>CMakeLists.txt</code> をファイルの全体で示す形に、<code>base_footprint</code> と Nav2 の footprint の説明を Jazzy のソースに合わせて）と、省略（原稿の画像、ROS 1 の文書へのリンク）を加えたもので、逐語の翻訳ではない。3 節・4 節・6 節の URDF・launch file・RViz2 の設定のコードは、原稿のコードのとおりである（URDF は原稿の断片を順に組み立てたもの。<code>package.xml</code> と <code>CMakeLists.txt</code> は、<code>ros2 pkg create</code> が作るひな形〈<code>ros2/ros2cli</code> の <code>ros2pkg</code>、Jazzy の apt の版 0.32.14、Apache-2.0〉に原稿の行を足したもの）。launch file の関数には、原稿のコードのとおりにするため、概要のコメントを足していない。原稿は、launch file が ROS 2 の公式の <a href="https://github.com/ros/urdf_tutorial/tree/ros2"><code>urdf_tutorial</code></a> を基にしたと注記している。</p>
+      <p>振る舞いを確かめたソース（どれもコードは抜粋していない）: <code>robot_state_publisher</code> が固定の joint を <code>/tf_static</code> に、それ以外を <code>/joint_states</code> を受けて <code>/tf</code> に配ることは、<code>ros/robot_state_publisher</code> の <code>jazzy</code> ブランチ（3.3.4。BSD）の <code>src/robot_state_publisher.cpp</code> で、根の link の慣性の警告は <code>ros/kdl_parser</code> の <code>jazzy</code> ブランチ（2.11.0。BSD）の <code>kdl_parser/src/kdl_parser.cpp</code> で、<code>joint_state_publisher</code> が固定でない joint の角度を配ることは、Jazzy の apt の版の <code>joint_state_publisher</code>（2.4.3。BSD-3-Clause）の <code>joint_state_publisher.py</code> で、costmap の <code>robot_base_frame</code> の既定と、ロボットの位置をその座標系で引くことは Nav2 の <code>jazzy</code> ブランチの <code>nav2_costmap_2d</code>（Apache-2.0）の <code>costmap_2d_ros.cpp</code> で確かめた。このほか、Jazzy の apt の版の次のファイルで確かめた: <code>ros2 pkg create</code> の maintainer の取り方は <code>ros2pkg</code>（0.32.14。Apache-2.0）の <code>verb/create.py</code>、launch の <code>Command</code> と既定の出力の扱いは <code>launch</code>（3.4.13。Apache-2.0）の <code>substitutions/command.py</code> と <code>actions/execute_local.py</code>、<code>FindPackageShare</code> は <code>launch_ros</code>（0.26.13。Apache-2.0）の <code>substitutions/find_package.py</code>、スライダーの窓の <code>Center</code> のボタンは <code>joint_state_publisher_gui</code>（2.4.3。BSD）の <code>joint_state_publisher_gui.py</code>、<code>ros-jazzy-desktop</code> に含まれるものは <code>desktop</code>・<code>ros_base</code>（0.11.0。Apache-2.0）の <code>package.xml</code>、TurtleBot 3 の木の根は <code>nav2_minimal_tb3_sim</code>（1.0.1。Apache-2.0）の <code>turtlebot3_waffle.urdf</code>。最終形の URDF・<code>package.xml</code>・AMCL と costmap の設定は、<code>ros-navigation/navigation2_tutorials</code> の <code>jazzy</code> ブランチ（コミット <code>f3bd892</code>）の <code>sam_bot_description</code>（Apache-2.0）で、SDF への移り方は、同じコミットの <code>display.launch.py</code> と、Nav2 の原稿の <code>sdf/setup_sdf.md</code>（コミット <code>b22554c</code>）で確かめた。</p>
+      <p>公式の画像は使っておらず、図はこの教材で作った。</p>
+    </div>
+  </section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>Nav2 日本語ガイドは、Nav2 の公式の文書を基にした非公式の学習教材で、Nav2・ROS 2・Gazebo のプロジェクトや Microsoft とは関係がない。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>（出典の文書から引き継いだ部分は、それぞれのライセンスに従う）。</p>
+  <p>この教材は、作成者の指示のもとで、Anthropic の AI である Claude（Claude Code）が作成した。</p>
+  <p>Nav2・TurtleBot・ROS・Gazebo・Ubuntu・Windows などの名前は、それぞれの持ち主の商標でありうる。</p>
+</div></footer>
+</body>
+</html>

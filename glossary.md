@@ -10,6 +10,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | action（BT の節） | action〈行動〉 | behavior tree で、実際の仕事をする節。Nav2 では、多くが planner・controller などのサーバーを ROS 2 の action で呼ぶ | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | action client・action server | action ＋ client〈依頼する側〉・server〈受ける側〉 | ROS 2 の action で、依頼を送る側と、受けて仕事をする側 | [Navigation Concepts の 2 節](04_navigation_concepts.html#s2) |
 | AMCL | Adaptive Monte Carlo Localization の略 | Nav2 で、レーザーで測った周囲の距離と地図を照らし合わせ、地図の上のロボットの位置を推定する node | [Quickstart の 3 節](01_quickstart.html#s3) |
+| base_footprint | base〈土台〉＋ footprint〈足跡〉 | ロボットの中心（`base_link`）を地面に投影した点に置く、形を持たない座標系。地面の上の 2 次元の位置を扱うパッケージ（AMCL など）が使う | [Setting Up Transformations の 4 節](07_setup_transforms.html#s4) |
 | behavior | behavior〈振る舞い〉 | Nav2 の behavior_server が受け持つ動き。主な用途は、困った状況から抜け出すための動き（recovery。その場で回る・下がる・待つなど）で、それに限らず、costmap などの重い資源を共有したい動きを置ける | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | behavior tree | behavior〈振る舞い〉＋ tree〈木〉 | やるべき仕事を木の形に並べて、複雑な手順を組み立てる方法。Nav2 では bt_navigator が XML で書かれた木を進める | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
 | bind mount | bind〈結びつける〉＋ mount〈取り付ける〉 | 手元のフォルダを、Docker の container の中の別の場所に見せる仕組み。どちらから直しても同じファイルが変わる | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
@@ -31,19 +32,24 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | dev container | development〈開発〉＋ container | 開発に要る道具と依存をすべて入れた Docker の container。設定はプロジェクトの `.devcontainer/devcontainer.json` に書く | [Dev Container の冒頭](03_devcontainer_guide.html) |
 | Dockerfile | Docker ＋ file | Docker の image の作り方を、順に書いたファイル | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | durability | durability〈耐久性、持続〉 | ROS 2 の QoS の 1 つで、後から購読を始めた node にも最後に配った値を届けるか。届けるものを transient local、届けないものを volatile と呼ぶ | [Setting Up Transformations の 3-4 節](07_setup_transforms.html#s3-4) |
+| exec_depend | execution〈実行〉＋ depend〈依存する〉 | `package.xml` に書く、パッケージを動かすときに要る別のパッケージ。rosdep が入れるものを決めるのに使う | [Setting Up The URDF の 4-1 節](08_setup_urdf.html#s4-1) |
 | feedback | feedback〈帰ってくる知らせ〉 | ROS 2 の action で、仕事の途中に action server から届く経過の知らせ。Nav2 の目標では、今の位置・残りの道のり・回復の回数などが入る | [Navigation Concepts の 2 節](04_navigation_concepts.html#s2) |
 | filter mask | filter〈ふるい〉＋ mask〈覆い〉 | 地図の画像に、立ち入り禁止・速度の制限などの印を付けたもの。costmap filter が読む | [Navigation Concepts の 7 節](04_navigation_concepts.html#s7-1) |
+| Fixed Frame | fixed〈固定した〉＋ frame | RViz で、画面に描くものをどの座標系から見た位置で描くかの設定 | [Setting Up The URDF の 4-3 節](08_setup_urdf.html#s4-3) |
 | footprint | footprint〈足跡、設置面〉 | costmap が使うロボットの外形。半径 `robot_radius` の円か、点の並びの多角形で表す | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5-1) |
 | frame | frame〈枠組み〉 | 座標系。位置を測るときの原点と軸の向き。`map`・`odom`・`base_link` など、名前で区別する | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | future | future〈未来〉 | 頼んだ結果を「後で受け取る約束」として表すもの。結果が出るまで待つことも、待たずにほかの処理を進めることもできる | [Navigation Concepts の 2 節](04_navigation_concepts.html#s2) |
 | Gazebo | gazebo〈あずまや、見晴らし台〉 | ロボットと、ロボットが走る世界を計算で再現するシミュレーター。この教材では Harmonic という版を使う | [環境構築の 1 節](00_setup.html#s1) |
 | image | image〈像、写し〉 | Docker の container の元になる、ファイルとプログラムの一式 | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | IMU | Inertial Measurement Unit〈慣性計測装置〉の略 | 加速度と角速度（回る速さ）を測るセンサー。odometry の材料に使う | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
+| joint（URDF） | joint〈つなぎ目、関節〉 | URDF で、2 つの link をつなぐもの。親から見た子の位置と、動き方（動かない `fixed`・回り続ける `continuous` など）を書く | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
+| joint_state_publisher | joint ＋ state〈状態〉＋ publisher〈配るもの〉 | URDF の固定でない joint の今の角度を `/joint_states` に配る node。スライダーの窓の付いた `joint_state_publisher_gui` もある | [Setting Up The URDF の 5-2 節](08_setup_urdf.html#s5-2) |
 | launch file | launch〈始動する〉＋ file〈ファイル〉 | どの node を、どの設定で起動するかを書いたファイル。`ros2 launch` で、書かれた node をまとめて起動する。Python・XML・YAML で書ける | [Quickstart の 2 節](01_quickstart.html#s2) |
 | layer | layer〈層〉 | costmap を作るために重ねる 1 枚 1 枚。地図・障害物・ふくらませた値などを、それぞれの plugin が取り込む | [Navigation Concepts の 7 節](04_navigation_concepts.html#s7) |
 | LIDAR | Light Detection And Ranging の略 | レーザーの光を周りに当て、跳ね返った光から距離を測るセンサー | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | lifecycle manager | lifecycle ＋ manager〈管理するもの〉 | Nav2 で、各サーバー（lifecycle node）の状態を順に進めて、起動と終了を受け持つ node | [Quickstart の 3 節](01_quickstart.html#s3) |
 | lifecycle node | lifecycle〈一生、生涯〉＋ node | 起動と終了の手順を、unconfigured・inactive・active・finalized の状態の移り変わりとして持つ ROS 2 の node。managed node とも呼ぶ | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
+| link（URDF） | link〈輪、つなぐもの〉 | URDF で、ロボットの 1 つの部品（形の変わらない塊）。link ごとに 1 つの座標系ができる | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
 | locale | locale〈場所、地域〉 | 言語や文字の符号化など、地域ごとの設定。ROS 2 は UTF-8 の locale を前提にする | [環境構築の 3 節](00_setup.html#s3) |
 | mixin | mix in〈混ぜ込む〉 | colcon で、よく使うビルドの指定に名前を付けたもの（`release`・`ccache` など） | [Dev Container の 5 節](03_devcontainer_guide.html#s5) |
 | node | node〈結び目、節点〉 | ROS 2 で、1 つの役目を持つプログラムの単位 | [環境構築の 1 節](00_setup.html#s1) |
@@ -67,6 +73,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | route | route〈道順〉 | Nav2 で、あらかじめ用意した道のグラフの上で道順を計算する部品（route_server） | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | RPY | roll・pitch・yaw の頭文字 | 向きを、x・y・z の軸のまわりの回転の角度で表す書き方 | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | RViz | ROS visualization〈ROS の可視化〉の略 | ROS 2 のデータ（地図・ロボットの位置・経路など）を画面に描く道具 | [環境構築の 2 節](00_setup.html#s2) |
+| SDF | Simulation Description Format の略 | Gazebo などのシミュレーターが読む、ロボットと周りの世界を書く XML の書式 | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
 | service | service〈奉仕、役務〉 | ROS 2 で、依頼を送ると答えが 1 回返って終わる仕組み。action と違い、途中の経過は返らない | [Nav2 Behavior Trees の 2 節](05_nav2_behavior_trees.html#s2) |
 | SLAM | Simultaneous Localization and Mapping〈位置の推定と地図づくりを同時に行う〉の略 | 自分の位置を推定しながら地図を作る方法。Nav2 の既定は SLAM Toolbox | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | smoother | smoother〈なめらかにするもの〉 | Nav2 で、planner の経路のぎざぎざや急な向きの変化をならす部品 | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
@@ -88,3 +95,4 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | waypoint following | waypoint〈経由地〉＋ following〈たどること〉 | 複数の目的地を順に回る機能。各地点での仕事を plugin で差し込める | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5-2) |
 | workspace | workspace〈作業場〉 | ROS 2 のソースを置いてビルドするための決まった形のフォルダ。`src` にソースを置き、colcon が `build`・`install`・`log` を作る | [Local Installation の 2 節](02_local_installation.html#s2) |
 | WSL2 | Windows Subsystem for Linux 2 の略 | Windows の中で Linux を動かす、Microsoft の仕組み。Windows 11 では、Linux の画面のアプリも開ける（WSLg） | [環境構築の 1 節](00_setup.html#s1) |
+| xacro | XML Macros の略 | URDF などの XML の中に、定数と繰り返しの部品（マクロ）を書けるようにする道具。使う前に `xacro` のコマンドで展開する | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |

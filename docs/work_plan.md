@@ -36,7 +36,7 @@
 | 順 | ページ | ファイル | 元にする公式のページ | 主に当たる到達点 | 状態 |
 | --- | --- | --- | --- | --- | --- |
 | 7 | Setting Up Transformations | `07_setup_transforms.html` | First-Time Robot Setup Guide / Setting Up Transformations（と案内の 2 ページ） | 5 | レビュー済み（ユーザーの確認待ち） |
-| 8 | Setting Up The URDF | `08_setup_urdf.html` | 同 / Setting Up The URDF | 5 | 構成案と画面なしの確認まで（未執筆） |
+| 8 | Setting Up The URDF | `08_setup_urdf.html` | 同 / Setting Up The URDF | 5 | レビュー済み（ユーザーの確認待ち。RViz2 とスライダーの窓の見え方は想定） |
 | 9 | Setting Up The SDF | `09_setup_sdf.html` | 同 / Setting Up The SDF - Gazebo | 5 | 未着手 |
 | 10 | Setting Up Odometry | `10_setup_odom_gz.html` | 同 / Setting Up Odometry - Gazebo | 5 | 未着手 |
 | 11 | Smoothing Odometry using Robot Localization | `11_setup_robot_localization.html` | 同 / Smoothing Odometry using Robot Localization | 5 | 未着手 |
@@ -47,7 +47,7 @@
 
 書く順番は Quickstart を先にし、HTML のページの器をそこで決める。読む順番は表のとおり環境構築が先。ROS 2 の基礎は独立したページを作らず、各ページで初めて使う場面で説明する（`CLAUDE.md` の「内容の方針」）。一区切りの後の範囲は、公式の原稿の `docs/.nav.yml` の並びを基本にし、到達点で過不足を見て、区切りごとにユーザーに確かめてこの表に足す（2026-11-28）。2 つめの区切りより後は、Configuration & Development を公式の順（First-Time Robot Setup Guide → Navigation Plugins → Configuration Guide → Tuning Guide → Simple Commander API）に進める予定で、Tutorials は関係する章の後に差し込む。
 
-今の状態（2026-11-29）: 最初の一区切りの 4 ページと Dev Container の章を Pages に載せた（push の状態は `git status` で確かめる）。Nav2 Behavior Trees は 2 ページに分けると決め（QA 表の 2026-11-28 の構成案の行）、1 枚め `05_nav2_behavior_trees.html` の実習（`behavior_tree` の欄で木を切り替える）を画面なしで確かめた（結果は QA 表の「Nav2 Behavior Trees の確認」の行、表示の控えは `notes/outputs/05_nav2_behavior_trees/` の `launch.log`・`goal_*.txt`）。`05_nav2_behavior_trees.html` を書き、2 回のレビューに対応した（QA 表の「Nav2 Behavior Trees のレビュー」の行）。シミュレーションを起動して確かめるときは `tools/sim/sim.sh`（`docs/verification_notes.md` の「起動して確かめる」）を使い、承認の一覧もその動作で書く。2 枚め `06_provided_behavior_trees.html` は、構成案を決め（下の「2 枚めの構成案」）、3 節の実習（`navigate_through_poses` に経由点を送る）を画面なしで確かめ（QA 表の「用意されている木の確認」の行、控えは `notes/outputs/06_provided_behavior_trees/`）、書き、2 回のレビューに対応した（QA 表の「用意されている木のレビュー」の行）。これで 2 つめの区切り（Getting Started の残り）を書き終えた。3 つめの区切り（First-Time Robot Setup Guide の 9 ページ）の範囲を決め、範囲と順番の表に足した（QA 表の 2026-11-28 の「3 つめの区切りの範囲」の行）。7 `07_setup_transforms.html` は、構成案を作り（下の「First-Time Robot Setup Guide の構成案」）、3 節の実習を画面なしで確かめ（QA 表の 07 の「確認」の行、控えは `notes/outputs/07_setup_transforms/`）、書き、2 回のレビューに対応した（QA 表の 07 の「レビュー」の行）。2026-11-28〜29 に、ユーザーの指示で 07 と 06 を Opus で精査した（主張を原稿・REP・Nav2 のソースに当て直し、通しのレビューにも対応した。QA 表の「精査」の行）。06 の誤りは、節の振る舞いを公式の説明のまま書き、Jazzy の版のソースで確かめていなかった所に集まっていた。2026-11-29 に、ユーザーの指示で 00〜05 も同じやり方で精査した（QA 表の 2026-11-29 の「05 以前のページを … 精査するか」の行から後）。04・05・01 を直して通しのレビューに対応し、02・03・00 は直すところが無かった。根拠の写しは `notes/sources/<ページ>/src_jazzy/`。同じ日のセッションのレビューとふり返りで、振る舞いの主張を `notes/sources/<ページ>/claims.md` の表にする手順（`docs/verification_notes.md` の「振る舞いの主張の一覧」）と、用語集の点検（`tools/glossary_check.py`。pre-commit の知らせ）を足した。8 `08_setup_urdf.html` は、構成案を作り（上の「8 枚め」）、node の起動の承認を得て画面なしで確かめた（QA 表の「08 の確認」の行、控えは `notes/outputs/08_setup_urdf/`）。次は、本文を書きながら `notes/sources/08_setup_urdf/claims.md` を作る。確認待ちの一覧と「Pages に載せた後に確かめること」には、ユーザーの印や指摘はまだ無い。
+今の状態（2026-11-29）: 最初の一区切りの 4 ページと Dev Container の章を Pages に載せた（push の状態は `git status` で確かめる）。Nav2 Behavior Trees は 2 ページに分けると決め（QA 表の 2026-11-28 の構成案の行）、1 枚め `05_nav2_behavior_trees.html` の実習（`behavior_tree` の欄で木を切り替える）を画面なしで確かめた（結果は QA 表の「Nav2 Behavior Trees の確認」の行、表示の控えは `notes/outputs/05_nav2_behavior_trees/` の `launch.log`・`goal_*.txt`）。`05_nav2_behavior_trees.html` を書き、2 回のレビューに対応した（QA 表の「Nav2 Behavior Trees のレビュー」の行）。シミュレーションを起動して確かめるときは `tools/sim/sim.sh`（`docs/verification_notes.md` の「起動して確かめる」）を使い、承認の一覧もその動作で書く。2 枚め `06_provided_behavior_trees.html` は、構成案を決め（下の「2 枚めの構成案」）、3 節の実習（`navigate_through_poses` に経由点を送る）を画面なしで確かめ（QA 表の「用意されている木の確認」の行、控えは `notes/outputs/06_provided_behavior_trees/`）、書き、2 回のレビューに対応した（QA 表の「用意されている木のレビュー」の行）。これで 2 つめの区切り（Getting Started の残り）を書き終えた。3 つめの区切り（First-Time Robot Setup Guide の 9 ページ）の範囲を決め、範囲と順番の表に足した（QA 表の 2026-11-28 の「3 つめの区切りの範囲」の行）。7 `07_setup_transforms.html` は、構成案を作り（下の「First-Time Robot Setup Guide の構成案」）、3 節の実習を画面なしで確かめ（QA 表の 07 の「確認」の行、控えは `notes/outputs/07_setup_transforms/`）、書き、2 回のレビューに対応した（QA 表の 07 の「レビュー」の行）。2026-11-28〜29 に、ユーザーの指示で 07 と 06 を Opus で精査した（主張を原稿・REP・Nav2 のソースに当て直し、通しのレビューにも対応した。QA 表の「精査」の行）。06 の誤りは、節の振る舞いを公式の説明のまま書き、Jazzy の版のソースで確かめていなかった所に集まっていた。2026-11-29 に、ユーザーの指示で 00〜05 も同じやり方で精査した（QA 表の 2026-11-29 の「05 以前のページを … 精査するか」の行から後）。04・05・01 を直して通しのレビューに対応し、02・03・00 は直すところが無かった。根拠の写しは `notes/sources/<ページ>/src_jazzy/`。同じ日のセッションのレビューとふり返りで、振る舞いの主張を `notes/sources/<ページ>/claims.md` の表にする手順（`docs/verification_notes.md` の「振る舞いの主張の一覧」）と、用語集の点検（`tools/glossary_check.py`。pre-commit の知らせ）を足した。8 `08_setup_urdf.html` は、構成案を作り（上の「8 枚め」）、node の起動の承認を得て画面なしで確かめた（QA 表の「08 の確認」の行、控えは `notes/outputs/08_setup_urdf/`）。本文を書きながら `notes/sources/08_setup_urdf/claims.md` を作り、2 回のレビューに対応した（QA 表の「08 の執筆」「08 のレビュー」の行）。次は、9 `09_setup_sdf.html` の構成案を作る（Gazebo を画面なしで起動するので、node とシミュレーションの起動の承認が要る）。確認待ちの一覧と「Pages に載せた後に確かめること」には、ユーザーの印や指摘はまだ無い。
 
 ## 環境構築の構成案
 
@@ -204,6 +204,8 @@
 | 7. 製品に組み込むなら | URDF はセンサーの取り付け位置の正本になる（7 の 5 節の続き）。`base_footprint` と `base_link` の使い分け（Nav2 の `robot_base_frame` の既定は `base_link`）。CAD から寸法を起こすこと | 足す |
 | 末尾 | 次のページ・出典・このページの用語 | — |
 
+書いたときに変えた点（2026-11-29）: 2 節に `sudo apt upgrade` を足した。`package.xml` と `CMakeLists.txt` は、足す行ではなくファイルの全体を示した。5 節の (2)・(3) は、5-2 節（tf を見る）と 5-3 節（車輪を回す）に分け、RViz2 を見る (1) を 5-1 節にした。6 節に図 2（Displays の欄の模式図）を置いた。1 節の「製品の実機では URDF を使うことが多い」は、原稿の位置づけの言い方に弱めた（QA 表の「08 のレビュー」の行）。
+
 確かめ方（案）: `notes/outputs/08_setup_urdf/sam_bot_ws` に原稿どおりのパッケージを作って `colcon build` し、`xacro` で展開して `check_urdf` に通す（ここまでは node を起動しない）。node の起動は承認を得てから、`robot_state_publisher` と `joint_state_publisher`（GUI の無いもの）を別々に起動し、`/tf_static`・`/tf`・`/joint_states`・`/robot_description` と `tf2_echo` を見る。RViz2 と GUI のスライダーはユーザーが画面で確かめる（確認待ちの一覧に足す）。
 
 ## Quickstart の構成案
@@ -308,6 +310,7 @@ RViz の操作（4 節・5 節）は、ユーザーが撮影した写真を後�
 - [ ] Dev Container の末尾の片付け: `docker rm -f`・`docker volume rm`・`docker image rm` で、container・volume・image が消え、ソースのフォルダが残るか（読者の環境を壊しうる手順のため）
 - [ ] Nav2 Behavior Trees の 4 節: RViz の 2D Pose Estimate で初期位置を与えた状態で、4-2 節のファイルを作り、4-3〜4-5 節の `ros2 action send_goal` の表示と T1 のログが本文と合っているか（作成時は画面を出さず、初期位置をコマンドで与えて確かめた。4-4 節・4-5 節の結果は位置と向きで変わりうるので、違ったときに本文の説明で迷わないかも見る）
 - [ ] 用意されている木の 3 節: RViz の 2D Pose Estimate で初期位置を与えた状態で、3-2 節の `ros2 action send_goal /navigate_through_poses … --feedback` の表示（`number_of_poses_remaining` が 2 から 1 に減る）と T1 のログが本文と合っているか（作成時は画面を出さず、初期位置をコマンドで与えて確かめた）
+- [ ] Setting Up The URDF の 5 節・6 節: `ros2 launch sam_bot_description display.launch.py` で RViz2 とスライダーの窓（Joint State Publisher）が開き、`sam_bot`（水色の台車・灰色の車輪・水色の球のキャスター）と、TF の軸と link の名前が見えるか。スライダーで左の車輪が回り、T2 の `tf2_echo` の向きが変わるか。6 節で Displays の RobotModel を開き、`Collision Enabled`・`Visual Enabled` を切り替えて、ぶつかる形が見えるか（図 2 の模式図と画面の並びの違いも見る）。T1 に `kdl_parser` の警告が出ないか（作成時は画面を出さず、スライダーの代わりに `ros2 topic pub` で確かめた。画面の見え方はどれも想定）。あわせて、5-1 節・6 節に差し込む画面の写真を撮る（写り込みに注意）
 
 ## Pages に載せた後に確かめること
 
@@ -318,6 +321,7 @@ RViz の操作（4 節・5 節）は、ユーザーが撮影した写真を後�
 - 共通の枠に足した AI の注記と商標の注記が、用語集の末尾に出ること
 - 2026-11-28 に Navigation Concepts を `04_navigation_concepts.html` に改め、Dev Container（`03_devcontainer_guide.html`）を足した。トップの表・Local Installation の末尾・用語集のリンクが、新しい名前で開くこと
 - `07_setup_transforms.html` の図 1（横から見たロボットと座標系の木）で、文字・線・箱が重ならず、ライトとダークの両方で点と点線が見えること（作成時の PC に図を描く道具が無く、座標と文字の幅の見積もりで重ならないことだけを確かめた。いちばん近いのは「前へ 0.1 m」とセンサーの箱、`base_link` と車輪で、間は約 4〜5）
+- `08_setup_urdf.html` の図 1（横と上から見た `sam_bot`）と図 2（Displays の欄の模式図）で、文字・線・円が重ならず、ライトとダークの両方で点・点線・塗りつぶしたチェックの四角が見えること（座標と文字の幅の見積もりだけで確かめた。いちばん近いのは、横から見た図の「0.15 m」とキャスターの円で、間は約 5）
 
 Markdown のページや共通の枠を新しく足したら、ここに書いて、載せた後に確かめてもらう。
 
