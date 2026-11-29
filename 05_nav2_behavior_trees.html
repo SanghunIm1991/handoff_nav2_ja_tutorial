@@ -32,7 +32,7 @@
     <ul>
       <li>Nav2 の公式の文書の <a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/">Nav2 Behavior Trees</a> と、その下の <a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/nav2_specific_nodes/nav2_specific_nodes/">Introduction To Nav2 Specific Nodes</a>・<a href="https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/detailed_behavior_tree_walkthrough/detailed_behavior_tree_walkthrough/">Detailed Behavior Tree Walkthrough</a>（<code>jazzy</code> 版の原稿、コミット <code>b22554c</code>）を基に、日本語で説明し直したもの。逐語の翻訳ではない。公式が用意しているほかの木の例は、次の<a href="06_provided_behavior_trees.html">用意されている木</a>の章で見る。出典とライセンスはページの末尾にある。</li>
       <li>ROS 2 Jazzy と Ubuntu 24.04（Windows の WSL2 を含む）を前提にする。<a href="01_quickstart.html">Quickstart</a> の章（シミュレーションの起動と初期位置の与え方）と、<a href="04_navigation_concepts.html">Navigation Concepts</a> の章の 2 節（action）・4 節（behavior tree）を終えていることを前提にする。</li>
-      <li>期待する結果の出どころ: 4 節の表示は、作成時の環境（apt で入れた Nav2 1.3.14）で、画面を出さずに確かめたもの（初期位置は、RViz の代わりにコマンドで与えた）。ログの時刻と目標の ID は、実行のたびに変わる。5 節で読む既定の木は、公式の原稿の XML と、Jazzy の apt の版（1.3.14）に入っているファイルとで、節と値がすべて同じであることを確かめた。1 節の tick の周期、Nav2 の節（<code>PipelineSequence</code>・<code>RecoveryNode</code>・<code>RoundRobin</code>・<code>DistanceController</code>・<code>SpeedController</code>・<code>RateController</code>・<code>GoalUpdater</code>・<code>SingleTrigger</code>・<code>GoalUpdated</code>・<code>WouldAPlannerRecoveryHelp</code>・<code>WouldAControllerRecoveryHelp</code>・<code>ClearEntireCostmap</code>・<code>FollowPath</code>）の振る舞い、4-4 節の <code>error_code</code>・<code>~</code>・<code>Failed to make progress</code> の扱いは、Nav2 のソース（<code>jazzy</code> ブランチ。1.3.14 の版との差は、確かめたファイルの中では書き方だけで、振る舞いは同じであることを Git の差分で確かめた）で確かめた。<code>Sequence</code>・<code>Fallback</code>・<code>ReactiveFallback</code> などの BehaviorTree.CPP の汎用の節の振る舞いは、公式の原稿の説明による。</li>
+      <li>期待する結果の出どころ: 4 節の表示は、作成時の環境（apt で入れた Nav2 1.3.14）で、画面を出さずに確かめたもの（初期位置は、RViz の代わりにコマンドで与えた）。ログの時刻と目標の ID は、実行のたびに変わる。5 節で読む既定の木は、公式の原稿の XML と、Jazzy の apt の版（1.3.14）に入っているファイルとで、節と値がすべて同じであることを確かめた。1 節の tick の周期、Nav2 の節（<code>PipelineSequence</code>・<code>RecoveryNode</code>・<code>RoundRobin</code>・<code>DistanceController</code>・<code>SpeedController</code>・<code>RateController</code>・<code>GoalUpdater</code>・<code>SingleTrigger</code>・<code>GoalUpdated</code>・<code>WouldAPlannerRecoveryHelp</code>・<code>WouldAControllerRecoveryHelp</code>・<code>ClearEntireCostmap</code>・<code>FollowPath</code>）の振る舞い、4-4 節の <code>error_code</code>・<code>~</code>・<code>Failed to make progress</code> の扱いは、Nav2 のソース（<code>jazzy</code> ブランチ。1.3.14 の版との差は、確かめたファイルの中では書き方だけで、振る舞いは同じであることを Git の差分で確かめた）で確かめた。根拠にしたパッケージのライセンスは、<code>nav2_behavior_tree</code>・<code>nav2_controller</code> が Apache License 2.0、<code>nav2_util</code> が Apache License 2.0 と BSD-3-Clause で、本文ではコードを抜粋していない。<code>Sequence</code>・<code>Fallback</code>・<code>ReactiveFallback</code> の振る舞いと、止めるのは動いている子だけであることは、BehaviorTree.CPP のソース（<a href="https://github.com/BehaviorTree/BehaviorTree.CPP/tree/4.11.0">タグ 4.11.0</a>。Jazzy の apt の版と同じ。MIT License）で確かめた。</li>
     </ul>
   </aside>
 
@@ -98,7 +98,7 @@
     <h2 id="s3">3. いちばん簡単な木</h2>
     <div class="prose">
       <p>公式の原稿は、「とても簡単だが、ちゃんと動く」navigator の木として、次の XML を挙げている。4 節では、この木でロボットを走らせる。</p>
-      <p>4-2 節で、この内容を <code>~/nav2_bt_practice/simple_navigator.xml</code> に書く。</p>
+      <p>次の箱は、読むだけの XML（ファイルの中身）で、コマンドではない。4-2 節で、この内容を <code>~/nav2_bt_practice/simple_navigator.xml</code> に書く。</p>
     </div>
 <pre class="out"><code>&lt;root main_tree_to_execute="MainTree"&gt;
   &lt;BehaviorTree ID="MainTree"&gt;
@@ -234,7 +234,7 @@ Goal finished with status: ABORTED</code></pre>
 [component_container_isolated-6] [ERROR] [1795827631.825029237] [bt_navigator]: Goal failed</code></pre>
       <div class="prose">
         <p>作成時の環境では、ロボットは約 0.9 m 動き、目標から約 0.3 m 離れた所で進めなくなった（止まった位置は、4-5 節の開始の位置から分かる。どう動いたかと、進めなくなった理由は確かめていない）。走り始めてから約 16 秒後に、controller のサーバーが <code>Failed to make progress</code>（決まった時間のうちに進めなかった。既定の設定では、10 秒のうちに 0.5 m 動けなかった）を出し、そのまま <code>ABORTED</code>（打ち切り）で終わった。この木には回復の手順が無いので、<code>FollowPath</code> の失敗がそのまま木の失敗になる。結果の <code>error_code</code> には、bt_navigator の設定（<code>error_code_names</code>）に並べた blackboard の名前（既定の木の <code>compute_path_error_code</code> など）の値のうち、0 でない最も小さい番号が入る（Nav2 のソースで確かめた）。その値は、木の節が <code>error_code_id</code> の欄に書いた名前へ書き込むもので、この木の XML は <code>error_code_id</code> を書いていないので、結果は <code>0</code> のままになっている。</p>
-        <p>最初の 2 行の <code>Warnings</code> は、BehaviorTree.CPP の V4 が、<code>&lt;root&gt;</code> に <code>BTCPP_format="4"</code> を書くよう求めているという知らせで、木はそのまま読み込まれている。自分で木を書くときは、<code>&lt;root BTCPP_format="4" main_tree_to_execute="MainTree"&gt;</code> と書けば、この知らせは出ない（5 節で読む既定の木はこの形で書かれていて、作成時のログでも、既定の木を読み込んだときにはこの知らせは出ていない）。表示を抜粋した「中略」の中には、<code>Warning: BehaviorTree ID [MainTree] in [&lt;ファイルの場所&gt;] replaces the one previously registered from [...]</code> の行も出る。目標で指定された木が、いま読み込んでいる木と違うときに読み込み直して、前の木と入れ替えたという知らせで、問題は無い（同じ木を続けて使うときは読み込み直さないので、出ない）（4-5 節で既定の木に戻したときも出る）。</p>
+        <p>最初の 2 行の <code>Warnings</code> は、BehaviorTree.CPP の V4 が、<code>&lt;root&gt;</code> に <code>BTCPP_format="4"</code> を書くよう求めているという知らせで、木はそのまま読み込まれている。自分で木を書くときは、<code>&lt;root BTCPP_format="4" main_tree_to_execute="MainTree"&gt;</code> と書けば、この知らせは出ない（5 節で読む既定の木はこの形で書かれていて、作成時のログでも、既定の木を読み込んだときにはこの知らせは出ていない）。表示を抜粋した「中略」の中には、<code>Warning: BehaviorTree ID [MainTree] in [&lt;ファイルの場所&gt;] replaces the one previously registered from [...]</code> の行も出る。目標で指定された木が、いま読み込んでいる木と違うときに読み込み直して、前の木と入れ替えたという知らせで、問題は無い（同じ木を続けて使うときは読み込み直さないので出ないが、4-5 節で既定の木に戻したときは、木が違うので出る）。</p>
         <p>ロボットの位置や向きによっては、この木でも目標に着くことがある。その場合も、T1 のログに、次の 4-5 節で見る回復の行（costmap を消す・その場で回る）が出ないことを確かめる。</p>
       </div>
     </div>
@@ -370,7 +370,7 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: 
       <p>回復の側は、システムの全体に関わる立て直しを受け持つ。</p>
       <ol>
         <li><code>Fallback</code> の中の 2 つの condition の節で、航行の失敗が、回復で直りそうな種類のものかを確かめる。どちらも当てはまらなければ、回復の側は <code>FAILURE</code> を返し、木の全体が失敗で終わる。</li>
-        <li><code>ReactiveFallback</code> は、tick のたびに、まず 1 つめの子の <code>GoalUpdated</code>（新しい目標が来たか）を確かめる。新しい目標が来ていれば、回復を止めて <code>SUCCESS</code> を返し、すぐに航行へ戻る。公式の原稿は、これを「『この条件』が起きない限り、動作 A をする」という BT のよくある形として紹介している（<code>ReactiveFallback</code> と、1. の <code>Fallback</code> は BehaviorTree.CPP の汎用の節で、その振る舞いは公式の原稿の説明による）。</li>
+        <li><code>ReactiveFallback</code> は、tick のたびに、まず 1 つめの子の <code>GoalUpdated</code>（新しい目標が来たか）を確かめる。新しい目標が来ていれば、回復を止めて <code>SUCCESS</code> を返し、すぐに航行へ戻る。公式の原稿は、これを「『この条件』が起きない限り、動作 A をする」という BT のよくある形として紹介している（<code>ReactiveFallback</code> は、1 つめの子が <code>SUCCESS</code> を返すと、動いているほかの子を止めて <code>SUCCESS</code> を返す。BehaviorTree.CPP のソースで確かめた）。</li>
         <li>新しい目標が無ければ、<code>RoundRobin</code> が 4 つの回復のうち 1 つを試す（失敗したら、すぐに次の回復を試す）。成功したら航行へ戻り、また航行が失敗して回復の側へ来たときは、<strong>次の</strong>回復を試す。順番は、① local と global の両方の costmap を消す、② その場で 90 度回る（<code>Spin</code>）、③ 5 秒待つ（<code>Wait</code>）、④ 30 cm 下がる（<code>BackUp</code>）である。</li>
       </ol>
       <p>4-5 節のログを、この木に当てはめると次のようになる。</p>

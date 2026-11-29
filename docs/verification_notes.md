@@ -5,7 +5,7 @@
 ## 公式の文書を調べる
 
 - docs.ros.org と docs.nav2.org は、本文を取得できないことがある。GitHub にある原稿（`ros2/ros2_documentation`・`ros-navigation/docs.nav2.org`）を読む。
-- 原稿をまとめて調べるときは、`notes/repos/` の下の空のフォルダに `git clone --depth 1 --branch jazzy --filter=blob:limit=100k <URL>` で取得する。画像を除いて全文を検索でき、基にしたコミットも `git log -1` で分かる。
+- 原稿をまとめて調べるときは、`notes/repos/` の下の空のフォルダに `git clone --depth 1 --branch jazzy --filter=blob:limit=100k <URL>` で取得する。画像を除いて全文を検索でき、基にしたコミットも `git log -1` で分かる。ただし、この clone の中でコミットを対象に `git grep` を使うと、欠けている大きなファイル（画像など）を GitHub から 1 つずつ取りに行き、終わらない（2026-11-29 に 120 秒で時間切れになった）。検索は、`git ls-tree -r --name-only <コミット>` でファイル名を絞ってから、`git show <コミット>:<パス>` で取り出したファイルに対して行う。
 - 読むファイルが少ないときや、`jazzy` のブランチが無いリポジトリ（`gazebosim/docs`・`MicrosoftDocs/WSL` など）は、`--branch` を付けずに `git clone --depth 1 --filter=blob:limit=100k --no-checkout <URL>` で取得し、`git ls-tree -r --name-only HEAD` で探して、`git show HEAD:<パス> > notes/sources/<ページ>/<名前>` で必要なファイルだけを書き出す。取得した原稿は `notes/repos/`（Git 管理外）に置き、同じ原稿は取り直さずに使い回す。作業用の一時フォルダ（`/tmp` の下）は PC の再起動で消えるので使わない（2026-11-22、再起動のたびに消え、原稿を 3 回取り直した）（2026-11-21 の環境構築では、書き出したファイルに `wsl_install.md` などの短い名前を付けた）。
 - `notes/repos/docs.nav2.org` は作業ツリーの無い取得で、`ls` では空に見える。`git -C notes/repos/docs.nav2.org grep -n <語> HEAD -- '*.md'` で探し、`git show HEAD:<パス>` で読む（2026-11-28、`ls` と `grep` で 3 回空振りした）。
 - Nav2 の節の振る舞い・parameter の持ち主・既定値は、Local Installation の章で clone した `~/nav2_ws/src/navigation2`（`jazzy`）のソースで確かめる。apt の版（1.3.14）と違いうるので、確かめた部分は `git diff 1.3.14 -- <パス>` で同じかを見る（05 の章はこの形で確かめた。2026-11-28 の 06 の章では、ここを見ずに「確かめていない」のまま書き、3 回のレビューで指摘された）。
