@@ -33,7 +33,7 @@
     <ul>
       <li>Nav2 の公式の文書の <a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/sdf/setup_sdf/">Setting Up The SDF - Gazebo</a>（<code>jazzy</code> 版の原稿、コミット <code>b22554c</code>）を基に、日本語で説明し直したもの。逐語の翻訳ではない。車輪の joint の種類を原稿から変えている（3-5 節）。出典とライセンスはページの末尾にある。</li>
       <li>ROS 2 Jazzy と Ubuntu 24.04（Windows の WSL2 を含む）を前提にする。<a href="08_setup_urdf.html">Setting Up The URDF</a> の章を最後（6 節の物理の性質を足した URDF）まで終え、<code>~/sam_bot_ws</code> にパッケージ <code>sam_bot_description</code> があることを前提にする。このページの実習は、Gazebo をまだ起動しない（Gazebo は次の Setting Up Odometry の章から使う）。</li>
-      <li>期待する結果の出どころ: 3-7 節・4-2 節のコマンドの表示と、5-1 節の T1 のログの行、5-2 節の表示は、作成時の環境（apt で入れた ROS 2 Jazzy）で、画面を出さずに確かめたもの。5-2 節は、RViz2 の代わりに、<code>robot_state_publisher</code> と、スライダーの無い <code>joint_state_publisher</code> を個別に起動して確かめた。5-3 節のスライダーの窓は、画面を出さない設定で起動し、原稿の SDF のままではエラーが出ること（表示はそのときのもの）と、このページの SDF ではエラーが出ずに角度を配ることだけを確かめた。RViz2 とスライダーの窓の見え方（5-1 節・5-3 節）は、想定（公式の説明と、Jazzy の版の各パッケージのソースから）。5-2 節の表示は、原稿の SDF（車輪が <code>revolute</code>）で起動した回のもので、このページの SDF でも、5-1 節の警告と、右の車輪の位置（左と対称の値）が同じになることを確かめた（固定の関係は、車輪の joint の種類に関係しない）。ログの時刻、ビルドの秒数、パスのうちホームのフォルダの部分は、実行のたびや環境によって変わる。</li>
+      <li>期待する結果の出どころ: 3-7 節・4-2 節のコマンドの表示と、5-1 節の T1 のログの行、5-2 節の表示は、作成時の環境（apt で入れた ROS 2 Jazzy）で、画面を出さずに確かめたもの。5-2 節は、RViz2 の代わりに、<code>robot_state_publisher</code> と、スライダーの無い <code>joint_state_publisher</code> を個別に起動して確かめた。5-3 節のスライダーの窓は、画面を出さない設定で起動し、原稿の SDF のままではエラーが出ること（表示はそのときのもの）と、このページの SDF ではエラーが出ずに角度を配ることだけを確かめた。RViz2 とスライダーの窓の見え方（5-1 節・5-3 節）は、想定（公式の説明と、Jazzy の版の各パッケージのソースから）。5-2 節の表示は、原稿の SDF（車輪が <code>revolute</code>）で起動した回のもので、このページの SDF でも、5-1 節の警告と、右の車輪の位置（左と対称の値）が同じになることを確かめた（固定の関係は、車輪の joint の種類に関係しない）。ログの時刻とビルドの秒数は、実行のたびや環境によって変わる。</li>
     </ul>
   </aside>
 
@@ -734,11 +734,10 @@ At time 1796292178.422194244
       </div>
     </div>
     <div class="prose">
-      <p>3-5 節で、車輪の joint を原稿の <code>revolute</code>（範囲が無限）から <code>continuous</code> に変えたのは、この窓のためである。スライダーの窓は、joint の範囲（<code>continuous</code> では −π から π）をスライダーの目盛りに割り当てる。範囲が無限だと、この割り当ての計算が「無限 ÷ 無限」になり、数として決まらない（NaN）。作成時の環境で、原稿の SDF のまま、画面を出さない設定で <code>joint_state_publisher_gui</code> を起動すると、次のエラーが出た（抜粋）。</p>
+      <p>3-5 節で、車輪の joint を原稿の <code>revolute</code>（範囲が無限）から <code>continuous</code> に変えたのは、この窓のためである。スライダーの窓は、joint の範囲（<code>continuous</code> では −π から π）をスライダーの目盛りに割り当てる。範囲が無限だと、この割り当ての計算が「無限 ÷ 無限」になり、数として決まらない（NaN）。作成時の環境で、原稿の SDF のまま、画面を出さない設定で <code>joint_state_publisher_gui</code> を起動すると、次のエラーが出た（抜粋。<code>valueToSlider</code> が、範囲をスライダーの目盛りに割り当てる計算の関数である）。</p>
     </div>
 <pre class="out"><code>  File "/opt/ros/jazzy/lib/python3.12/site-packages/joint_state_publisher_gui/joint_state_publisher_gui.py", line 256, in valueToSlider
-    return int((value - joint['min']) * float(RANGE) / (joint['max'] - joint['min']))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+（中略）
 ValueError: cannot convert float NaN to integer</code></pre>
     <div class="prose">
       <p>このとき、窓の node は落ちずに角度 0 を配り続けたので、車輪の関係は配られた。けれども、スライダーを動かしたときの角度の計算も同じ割り当てを逆に使うので、角度が NaN になる（作成時には、ソースの計算の式で確かめただけで、窓では確かめていない）。<code>continuous</code> にした SDF では、このエラーは出なかった。</p>

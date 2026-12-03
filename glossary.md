@@ -43,7 +43,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | Gazebo | gazebo〈あずまや、見晴らし台〉 | ロボットと、ロボットが走る世界を計算で再現するシミュレーター。この教材では Harmonic という版を使う | [環境構築の 1 節](00_setup.html#s1) |
 | image | image〈像、写し〉 | Docker の container の元になる、ファイルとプログラムの一式 | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | IMU | Inertial Measurement Unit〈慣性計測装置〉の略 | 加速度と角速度（回る速さ）を測るセンサー。odometry の材料に使う | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
-| joint（URDF） | joint〈つなぎ目、関節〉 | URDF（と SDF）で、2 つの link をつなぐもの。親から見た子の位置と、動き方（動かない `fixed`・回り続ける `continuous`・決めた範囲で回る `revolute` など）を書く | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
+| joint（URDF と SDF） | joint〈つなぎ目、関節〉 | URDF（と SDF）で、2 つの link をつなぐもの。親から見た子の位置と、動き方（動かない `fixed`・回り続ける `continuous`・決めた範囲で回る `revolute` など）を書く | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
 | joint_state_publisher | joint ＋ state〈状態〉＋ publisher〈配るもの〉 | URDF（または SDF）の固定でない joint の今の角度を `/joint_states` に配る node。スライダーの窓の付いた `joint_state_publisher_gui` もある | [Setting Up The URDF の 5-2 節](08_setup_urdf.html#s5-2) |
 | kdl_parser | KDL（Kinematics and Dynamics Library）＋ parser〈読み取るもの〉 | `robot_state_publisher` の中で、読んだロボットの記述を計算用の木に変える部品。根の link に重さの欄があると警告を出す | [Setting Up The URDF の 6 節](08_setup_urdf.html#s6) |
 | launch file | launch〈始動する〉＋ file〈ファイル〉 | どの node を、どの設定で起動するかを書いたファイル。`ros2 launch` で、書かれた node をまとめて起動する。Python・XML・YAML で書ける | [Quickstart の 2 節](01_quickstart.html#s2) |
