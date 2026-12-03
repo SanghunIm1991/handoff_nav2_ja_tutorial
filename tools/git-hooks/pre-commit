@@ -2,8 +2,9 @@
 # コミットの直前に、ステージした内容の壊れ方を機械で止め、手で動かしてきた点検の結果を知らせる。
 # 有効にする: git config core.hooksPath tools/git-hooks（PC ごとに 1 回）
 # 止めるもの: 空になったファイル、10 行以上から半分未満に減ったファイル、<!doctype や </html> が 2 つ以上ある HTML、< の直後が日本語の文字の並びがある HTML（タグとして読まれて消える。&lt; と書く）、列の数がそろわない Markdown の表、追加した行の中のこの PC のユーザー名・PC 名・プロンプトの形（サイトとリポジトリの URL の中の持ち主の名前は除いてから探す）。
-# 意図して大きく減らすときだけ ALLOW_SHRINK=1 を付けてコミットする（減り方の検査だけを通す。付ける前にユーザーに確かめる）。
-# 知らせるもの（止めない）: pages-html-page の点検、assets/site.css のクラスの使用、カタカナの用語の残り、HTML の中身の無い <p>、QA 表の推奨付きの問いで良い点かデメリットの無い案、用語集との食い違い、書き方の決まりのうち形で判定できるもの（「前のページ」・見出しの直後の <pre class="out">）。
+# QA 表に足した行で、推奨付きの問いの案に良い点かデメリットが無いものも止める（コミットの後では行を書き換えられないので、コミットの前に直すため）。
+# 意図して大きく減らすときだけ ALLOW_SHRINK=1 を、QA 表の点検が読み違えたときだけ ALLOW_QA_FORMAT=1 を付けてコミットする（その検査だけを通す。付ける前にユーザーに確かめる）。
+# 知らせるもの（止めない）: pages-html-page の点検、assets/site.css のクラスの使用、カタカナの用語の残り、HTML の中身の無い <p>、用語集との食い違い、書き方の決まりのうち形で判定できるもの（「前のページ」・見出しの直後の <pre class="out">）。
 set -u
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
@@ -103,6 +104,7 @@ for n, l in enumerate(sys.stdin, 1):
 [ -n "$style" ] && note "書き方の決まりから外れているかもしれない（目で見て判断する）:"$'\n'"$style"
 # QA 表に追加した行で、質問の欄に推奨の印「（推奨」があるのに、「選択肢」の後を「／」で分けた案のどれかに「良い点」か「デメリット」が無いもの
 # （qa-log スキルの決まり。文書の決まりだけでは 2026-11-28 に 2 回漏れた）。補記の行は除く。
+# 初めは知らせだけにしていたが、知らせはコミットの後に読むので、2026-11-29 と 2026-12-03 に補記の行で補うことになり、止めに変えた（2026-12-03 のふり返り）。
 qa=$(git diff --cached -U0 -- docs/qa_log.md | grep -E '^\+\| ' | python3 -I -c '
 import sys
 for l in sys.stdin:
@@ -114,7 +116,10 @@ for l in sys.stdin:
     bad=[str(i+1) for i,s in enumerate(segs) if not ("良い点" in s and "デメリット" in s)]
     if len(segs)>1 and bad: print("  "+c[1].strip()+" "+c[2].strip()+": 案 "+"・".join(bad)+"（全 "+str(len(segs))+" 案）")
 ' 2>/dev/null)
-[ -n "$qa" ] && note "QA 表の推奨付きの問いで、良い点かデメリットが無い案がある（各案に 1 句ずつ書く）:"$'\n'"$qa"
+if [ -n "$qa" ]; then
+  if [ "${ALLOW_QA_FORMAT:-0}" = 1 ]; then note "QA 表の点検を ALLOW_QA_FORMAT=1 で通した:"$'\n'"$qa"
+  else block "QA 表の推奨付きの問いで、良い点かデメリットが無い案がある（各案に 1 句ずつ書く。点検の読み違いなら、ユーザーに確かめて ALLOW_QA_FORMAT=1）:"$'\n'"$qa"; fi
+fi
 
 # 用語集と教材のページの食い違い（tools/glossary_check.py。ページか glossary.md をコミットに含めたときだけ）
 pages=(); gl=0; for f in "${files[@]}"; do case "$f" in [0-9]*.html) pages+=("$f");; glossary.md) gl=1;; esac; done
