@@ -17,6 +17,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | blackboard | blackboard〈黒板〉 | behavior tree の節どうしが値を受け渡す共有の置き場。XML では `{path}` のように波かっこで書く | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
 | bond | bond〈きずな、結びつき〉 | Nav2 の lifecycle manager とサーバーの間のつながりを見張る仕組み。サーバーが落ちると、lifecycle manager が受け持つサーバーをすべて止めて片づけ、落ちたサーバーが起動し直されて戻れば、全体をもう一度起動する | [Navigation Concepts の 3 節](04_navigation_concepts.html#s3) |
 | bt_navigator | behavior tree ＋ navigator〈道案内をするもの〉 | 目標を `navigate_to_pose` などの action で受け取り、behavior tree に沿って各サーバーに仕事を頼む Nav2 の node | [Navigation Concepts の 1 節](04_navigation_concepts.html#s1) |
+| canonical link | canonical〈基準の〉＋ link | SDF の model で、model の基準にする link。`sdformat_urdf` は、これを URDF の木の根にする | [Setting Up The SDF の 1 節](09_setup_sdf.html#s1) |
 | colcon | collective construction〈まとめて組み立てる〉の略 | 複数の ROS 2 のパッケージを、依存の順にまとめてビルドする道具 | [環境構築の 5 節](00_setup.html#s5) |
 | collision_monitor | collision〈衝突〉＋ monitor〈見張るもの〉 | Nav2 の node。ロボットに渡す直前の速度の指令を見て、ぶつかりそうなら速さを落としたり止めたりする | [Quickstart の 6 節](01_quickstart.html#s6) |
 | condition（BT の節） | condition〈条件〉 | behavior tree で、条件を確かめるだけの節。成り立てば SUCCESS、成り立たなければ FAILURE を返す | [Nav2 Behavior Trees の 1 節](05_nav2_behavior_trees.html#s1) |
@@ -42,8 +43,9 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | Gazebo | gazebo〈あずまや、見晴らし台〉 | ロボットと、ロボットが走る世界を計算で再現するシミュレーター。この教材では Harmonic という版を使う | [環境構築の 1 節](00_setup.html#s1) |
 | image | image〈像、写し〉 | Docker の container の元になる、ファイルとプログラムの一式 | [Dev Container の 1 節](03_devcontainer_guide.html#s1) |
 | IMU | Inertial Measurement Unit〈慣性計測装置〉の略 | 加速度と角速度（回る速さ）を測るセンサー。odometry の材料に使う | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
-| joint（URDF） | joint〈つなぎ目、関節〉 | URDF で、2 つの link をつなぐもの。親から見た子の位置と、動き方（動かない `fixed`・回り続ける `continuous` など）を書く | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
-| joint_state_publisher | joint ＋ state〈状態〉＋ publisher〈配るもの〉 | URDF の固定でない joint の今の角度を `/joint_states` に配る node。スライダーの窓の付いた `joint_state_publisher_gui` もある | [Setting Up The URDF の 5-2 節](08_setup_urdf.html#s5-2) |
+| joint（URDF） | joint〈つなぎ目、関節〉 | URDF（と SDF）で、2 つの link をつなぐもの。親から見た子の位置と、動き方（動かない `fixed`・回り続ける `continuous`・決めた範囲で回る `revolute` など）を書く | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
+| joint_state_publisher | joint ＋ state〈状態〉＋ publisher〈配るもの〉 | URDF（または SDF）の固定でない joint の今の角度を `/joint_states` に配る node。スライダーの窓の付いた `joint_state_publisher_gui` もある | [Setting Up The URDF の 5-2 節](08_setup_urdf.html#s5-2) |
+| kdl_parser | KDL（Kinematics and Dynamics Library）＋ parser〈読み取るもの〉 | `robot_state_publisher` の中で、読んだロボットの記述を計算用の木に変える部品。根の link に重さの欄があると警告を出す | [Setting Up The URDF の 6 節](08_setup_urdf.html#s6) |
 | launch file | launch〈始動する〉＋ file〈ファイル〉 | どの node を、どの設定で起動するかを書いたファイル。`ros2 launch` で、書かれた node をまとめて起動する。Python・XML・YAML で書ける | [Quickstart の 2 節](01_quickstart.html#s2) |
 | layer | layer〈層〉 | costmap を作るために重ねる 1 枚 1 枚。地図・障害物・ふくらませた値などを、それぞれの plugin が取り込む | [Navigation Concepts の 7 節](04_navigation_concepts.html#s7) |
 | LIDAR | Light Detection And Ranging の略 | レーザーの光を周りに当て、跳ね返った光から距離を測るセンサー | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
@@ -52,6 +54,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | link（URDF） | link〈輪、つなぐもの〉 | URDF で、ロボットの 1 つの部品（形の変わらない塊）。link ごとに 1 つの座標系ができる | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
 | locale | locale〈場所、地域〉 | 言語や文字の符号化など、地域ごとの設定。ROS 2 は UTF-8 の locale を前提にする | [環境構築の 3 節](00_setup.html#s3) |
 | mixin | mix in〈混ぜ込む〉 | colcon で、よく使うビルドの指定に名前を付けたもの（`release`・`ccache` など） | [Dev Container の 5 節](03_devcontainer_guide.html#s5) |
+| model（SDF） | model〈模型〉 | SDF で、世界の中に置く 1 つのロボットや物。中身は link と joint | [Setting Up The SDF の 1 節](09_setup_sdf.html#s1) |
 | node | node〈結び目、節点〉 | ROS 2 で、1 つの役目を持つプログラムの単位 | [環境構築の 1 節](00_setup.html#s1) |
 | odometry | odometry〈走った道のりを測ること〉 | 車輪の回転などから求めた、ロボットの移動量。ROS 2 では `odom` という名前の topic で流れることが多い | [Quickstart の 1 節](01_quickstart.html#s1) |
 | overlay | overlay〈上に重ねるもの〉 | 元からある環境（underlay）の上に重ねて読み込む workspace。同じ名前のパッケージは overlay のものが優先される | [Local Installation の 5 節](02_local_installation.html#s5) |
@@ -60,11 +63,13 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | particle cloud | particle〈粒子〉＋ cloud〈雲〉 | AMCL が考えている「ロボットがいるかもしれない位置」の候補の集まり。RViz では小さな矢印の群れとして描かれる | [Quickstart の 4 節](01_quickstart.html#s4) |
 | planner | planner〈計画するもの〉 | Nav2 で、目標までの経路を計算する部品。global costmap を使う | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |
 | plugin | plugin〈差し込むもの〉 | 実行時に読み込む部品のライブラリ。ROS 2 の pluginlib の仕組みで、Nav2 のサーバーや costmap の layer は、計算を plugin に任せる | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
+| plugin（Gazebo） | plugin〈差し込むもの〉 | Gazebo に機能（車輪を回す、センサーの値を出す、など）を足す部品。SDF の中に書く | [Setting Up The SDF の 1 節](09_setup_sdf.html#s1) |
+| pose（SDF） | pose〈姿勢、構え〉 | SDF で、位置と向きを x・y・z・roll・pitch・yaw の 6 つの数で書く要素。`relative_to` の属性で、何から見た位置かを決める | [Setting Up The SDF の 3 節](09_setup_sdf.html#s3) |
 | QoS | Quality of Service〈サービスの質〉の略 | ROS 2 で、topic の届け方を決める設定の組。後から購読を始めた node にも最後の値を届けるか（durability）などを決める | [Setting Up Transformations の 3-4 節](07_setup_transforms.html#s3-4) |
 | quaternion（四元数） | quaternion〈4 つ組。ラテン語の quaternio から〉 | 向き（回転）を x・y・z・w の 4 つの数で表す書き方。(0, 0, 0, 1) は回転していないことを表す | [Setting Up Transformations の 3-1 節](07_setup_transforms.html#s3-1) |
 | recovery | recovery〈回復〉 | 困った状況から抜け出すための動き。Nav2 では、costmap を消す・その場で回る・下がる・待つなどを、behavior tree の中で試す | [Navigation Concepts の 4 節](04_navigation_concepts.html#s4) |
 | REP | ROS Enhancement Proposal の略 | ROS の新しい機能や決まりを提案したり、利用者に情報を伝えたりする設計の文書。番号で呼ぶ。座標系の名前（REP 105）や単位と向き（REP 103）の決まりもその 1 つ | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
-| robot_state_publisher | robot〈ロボット〉＋ state〈状態〉＋ publisher〈配るもの〉 | ロボットの形（URDF）を読み、各部品の位置関係を tf として配る node | [Quickstart の 1 節](01_quickstart.html#s1) |
+| robot_state_publisher | robot〈ロボット〉＋ state〈状態〉＋ publisher〈配るもの〉 | ロボットの形（URDF。`sdformat_urdf` があれば SDF も）を読み、各部品の位置関係を tf として配る node | [Quickstart の 1 節](01_quickstart.html#s1) |
 | ROS_AUTOMATIC_DISCOVERY_RANGE | ROS ＋ automatic〈自動の〉＋ discovery〈見つけること〉＋ range〈範囲〉 | ROS 2 の環境変数。node がほかの node を探す範囲を決める。`LOCALHOST` にすると、その PC の中だけを探す | [Quickstart の 6 節](01_quickstart.html#s6) |
 | ROS_DOMAIN_ID | ROS ＋ domain〈領域〉＋ ID | ROS 2 の環境変数。同じ番号の node どうしだけがやり取りする | [Setting Up Transformations の 3-2 節](07_setup_transforms.html#s3-2) |
 | ros_gz_bridge | ROS ＋ gz（Gazebo）＋ bridge〈橋〉 | Gazebo と ROS 2 の間でデータを受け渡す node。Gazebo の値を ROS 2 の topic として出し、ROS 2 の速度の指令を Gazebo に渡す | [Quickstart の 1 節](01_quickstart.html#s1) |
@@ -74,6 +79,7 @@ Nav2 日本語ガイド（非公式・作成中）の本文に出てきた用語
 | RPY | roll・pitch・yaw の頭文字 | 向きを、x・y・z の軸のまわりの回転の角度で表す書き方 | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | RViz | ROS visualization〈ROS の可視化〉の略 | ROS 2 のデータ（地図・ロボットの位置・経路など）を画面に描く道具 | [環境構築の 2 節](00_setup.html#s2) |
 | SDF | Simulation Description Format の略 | Gazebo などのシミュレーターが読む、ロボットと周りの世界を書く XML の書式 | [Setting Up The URDF の 1 節](08_setup_urdf.html#s1) |
+| sdformat_urdf | SDFormat ＋ URDF | `urdf` のライブラリの読むための部品の 1 つ。根の要素が `<sdf>` の記述を、URDF を読んだときと同じ形のデータに変え、`robot_state_publisher` などに SDF を読ませる | [Setting Up The SDF の 1 節](09_setup_sdf.html#s1) |
 | service | service〈奉仕、役務〉 | ROS 2 で、依頼を送ると答えが 1 回返って終わる仕組み。action と違い、途中の経過は返らない | [Nav2 Behavior Trees の 2 節](05_nav2_behavior_trees.html#s2) |
 | SLAM | Simultaneous Localization and Mapping〈位置の推定と地図づくりを同時に行う〉の略 | 自分の位置を推定しながら地図を作る方法。Nav2 の既定は SLAM Toolbox | [Navigation Concepts の 6 節](04_navigation_concepts.html#s6) |
 | smoother | smoother〈なめらかにするもの〉 | Nav2 で、planner の経路のぎざぎざや急な向きの変化をならす部品 | [Navigation Concepts の 5 節](04_navigation_concepts.html#s5) |

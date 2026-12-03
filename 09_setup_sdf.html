@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting Up The SDF：ロボットをシミュレーター用の SDF に書き直す</title>
+<meta name="description" content="Setting Up The URDF の章で書いた sam_bot を、Gazebo が読む SDF に書き直し、sdformat_urdf で robot_state_publisher に読ませて、同じ座標系の関係が配られることを確かめる。Nav2 の公式の First-Time Robot Setup Guide（Jazzy）の Setting Up The SDF を日本語で再構成した非公式の教材。">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* Setting Up The SDF の章だけの CSS。共通の器は assets/site.css。
+   図 1 は、SDF のファイルが robot_state_publisher を通って、座標系の関係と /robot_description になり、それを読む側に届く流れ。
+   箱は格子に並べ、矢印は縦横の直線だけにした。どの箱も同じ種類のもの（処理の段）なので、色や線の差は付けない。 */
+.diagram svg{min-width:800px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p class="site"><a href="index.html">Nav2 日本語ガイド</a>（非公式・作成中）</p>
+  <div class="hero">
+    <h1>Setting Up The SDF：ロボットをシミュレーター用の SDF に書き直す</h1>
+  </div>
+</div></header>
+
+<main><div class="wrap">
+
+  <div class="prose">
+    <p>Setting Up The URDF の章では、<code>sam_bot</code> の形を URDF に書き、RViz2 で見られるようにした。けれども、自分のロボットで Nav2 を試すには、まず実機の代わりにシミュレーターの中でロボットを走らせたい。シミュレーターには、車輪を回す仕組み、走った量を数える仕組み、周りを測るセンサーが要る。Gazebo では、それらを Gazebo の書式 <span class="term">SDF</span> の中に書き足していく。</p>
+    <p>そこでこのページでは、同じ <code>sam_bot</code> を SDF で書き直す。中身は URDF とほぼ同じで、書き方が変わるだけである。そのうえで、<code>robot_state_publisher</code> にも URDF ではなく SDF を読ませ、Setting Up The URDF の章と同じ座標系の関係が配られることを確かめる。ロボットの記述を 1 つのファイルにまとめておくと、次の章から、そのファイルをシミュレーターと ROS 2 の両方が読むようになる。</p>
+  </div>
+
+  <aside class="notes" aria-label="このページについての注記">
+    <p>このページについて</p>
+    <ul>
+      <li>Nav2 の公式の文書の <a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/sdf/setup_sdf/">Setting Up The SDF - Gazebo</a>（<code>jazzy</code> 版の原稿、コミット <code>b22554c</code>）を基に、日本語で説明し直したもの。逐語の翻訳ではない。車輪の joint の種類を原稿から変えている（3-5 節）。出典とライセンスはページの末尾にある。</li>
+      <li>ROS 2 Jazzy と Ubuntu 24.04（Windows の WSL2 を含む）を前提にする。<a href="08_setup_urdf.html">Setting Up The URDF</a> の章を最後（6 節の物理の性質を足した URDF）まで終え、<code>~/sam_bot_ws</code> にパッケージ <code>sam_bot_description</code> があることを前提にする。このページの実習は、Gazebo をまだ起動しない（Gazebo は次の Setting Up Odometry の章から使う）。</li>
+      <li>期待する結果の出どころ: 3-7 節・4-2 節のコマンドの表示と、5-1 節の T1 のログの行、5-2 節の表示は、作成時の環境（apt で入れた ROS 2 Jazzy）で、画面を出さずに確かめたもの。5-2 節は、RViz2 の代わりに、<code>robot_state_publisher</code> と、スライダーの無い <code>joint_state_publisher</code> を個別に起動して確かめた。5-3 節のスライダーの窓は、画面を出さない設定で起動し、原稿の SDF のままではエラーが出ること（表示はそのときのもの）と、このページの SDF ではエラーが出ずに角度を配ることだけを確かめた。RViz2 とスライダーの窓の見え方（5-1 節・5-3 節）は、想定（公式の説明と、Jazzy の版の各パッケージのソースから）。5-2 節の表示は、原稿の SDF（車輪が <code>revolute</code>）で起動した回のもので、このページの SDF でも、5-1 節の警告と、右の車輪の位置（左と対称の値）が同じになることを確かめた（固定の関係は、車輪の joint の種類に関係しない）。ログの時刻、ビルドの秒数、パスのうちホームのフォルダの部分は、実行のたびや環境によって変わる。</li>
+    </ul>
+  </aside>
+
+  <section aria-labelledby="s0">
+    <h2 id="s0">0. 学習目標と完了条件</h2>
+    <div class="prose">
+      <p>このページを終えると、次のことができる。</p>
+      <ol>
+        <li>SDF の model・link・joint と、位置を書く <code>pose</code>（何から見た位置かを決める <code>relative_to</code>）を読み、Setting Up The URDF の章の URDF のどこに当たるかを言える。</li>
+        <li><code>sdformat_urdf</code> が何をするもので、そのおかげで <code>robot_state_publisher</code> が SDF を読めることと、SDF の書き方に付く制約を言える。</li>
+        <li>SDF に書き直した <code>sam_bot</code> を起動し、URDF のときと同じ座標系の関係が配られることを確かめられる。</li>
+      </ol>
+      <p>完了条件は、5-2 節で <code>tf2_echo</code> の値が Setting Up The URDF の章の 5-2 節と同じになることを確かめ、5-1 節の <code>kdl_parser</code> の警告が URDF のときと違って出る理由を、<code>sdformat_urdf</code> の写し方で説明できること。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. SDF と sdformat_urdf</h2>
+    <div class="prose">
+      <p><span class="term">SDF</span>（Simulation Description Format。SDFormat とも書く）は、Gazebo などのシミュレーターが読む XML の書式である。ロボットだけでなく、シミュレーションの世界の全体（地面・光・物理の計算の設定・置いてある物）を書ける。世界の全体は <code>&lt;world&gt;</code>、その中に置く 1 つのロボットや物は <span class="term">model</span>（<code>&lt;model&gt;</code> の要素）で書く。model の中身は URDF と同じく、link（部品）と joint（つなぎ目）である。このほか、シミュレーターに機能を足す <span class="term">plugin</span>（Gazebo の plugin。車輪を回す、センサーの値を出す、など）や、センサーそのものも書ける。このページで書くのは、<code>sam_bot</code> の 1 つの model だけである。</p>
+      <p>なぜ URDF から書き直すのか。公式の手引きのうち、新しい Gazebo 向けの側（Gazebo Classic 向けの手引きとは別の流れ）では、この後の章で、車輪を回して odometry を出す plugin、IMU（加速度と角速度〈回る速さ〉を測るセンサー）、LIDAR（周りの距離を測るセンサー）、カメラを、どれも SDF に書き足していく。手引きの最後の形（<code>navigation2_tutorials</code> の <code>sam_bot_description</code>）では、ロボットの記述は SDF の 1 つのファイルで、<code>robot_state_publisher</code> がそれを読み、Gazebo は <code>robot_state_publisher</code> が配った記述を受け取ってロボットを置く（図 1）。URDF と SDF の 2 つを持つと、取り付け位置を直すたびに 2 か所を直すことになり、食い違いの元になる。</p>
+      <p><code>robot_state_publisher</code> は、もともと URDF を読む node である。それが SDF を読めるのは、<span class="term"><code>sdformat_urdf</code></span> というパッケージのおかげである。<code>robot_state_publisher</code> は、記述の文字列を <code>urdf</code> というライブラリに渡して読む。<code>urdf</code> は、読むための部品（ROS 2 の pluginlib の plugin。上の Gazebo の plugin とは別のもの）をいくつか持てる作りで、入っている部品に「この文字列を読めるか」を尋ね、いちばん自信のある部品に読ませる。<code>sdformat_urdf</code> はその部品の 1 つで、根の要素が <code>&lt;sdf&gt;</code> の文字列を引き受け、SDF を読んで、URDF を読んだときと同じ形のデータ（link と joint の木）に変える。読む側の <code>robot_state_publisher</code> のコードは何も変わらない。</p>
+    </div>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="左から右へ、SDF のファイル、xacro、robot_state_publisher の 3 つの箱が矢印でつながる。xacro は定数とマクロを展開し、robot_state_publisher は sdformat_urdf で SDF を読む。robot_state_publisher から右へ、座標系の関係を表す /tf_static と /tf の箱へ矢印が出る。robot_state_publisher から下へ、/robot_description の箱へ矢印が出る。/robot_description は SDF の文字列のままで、そこから右へ、読む側の箱（RViz2、スライダーの窓、次の章からは Gazebo）へ矢印が出る。">
+          <defs>
+            <marker id="sdf-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--sub)"/></marker>
+          </defs>
+          <rect class="d-box" x="20" y="40" width="160" height="60" rx="4"/>
+          <text class="d-name" x="34" y="66">SDF のファイル</text>
+          <text class="d-sub" x="34" y="88">xacro の書き方を含む</text>
+
+          <rect class="d-box" x="220" y="40" width="140" height="60" rx="4"/>
+          <text class="d-name" x="234" y="66">xacro</text>
+          <text class="d-sub" x="234" y="88">定数とマクロを展開</text>
+
+          <rect class="d-box" x="400" y="40" width="220" height="60" rx="4"/>
+          <text class="d-name" x="414" y="66">robot_state_publisher</text>
+          <text class="d-sub" x="414" y="88">sdformat_urdf で SDF を読む</text>
+
+          <rect class="d-box" x="660" y="40" width="180" height="60" rx="4"/>
+          <text class="d-name" x="674" y="66">/tf_static・/tf</text>
+          <text class="d-sub" x="674" y="88">座標系の関係</text>
+
+          <rect class="d-box" x="400" y="160" width="220" height="70" rx="4"/>
+          <text class="d-name" x="414" y="188">/robot_description</text>
+          <text class="d-sub" x="414" y="212">SDF の文字列のまま</text>
+
+          <rect class="d-box" x="660" y="150" width="180" height="90" rx="4"/>
+          <text class="d-name" x="674" y="174">読む側</text>
+          <text class="d-sub" x="674" y="196">RViz2</text>
+          <text class="d-sub" x="674" y="214">スライダーの窓</text>
+          <text class="d-sub" x="674" y="232">Gazebo（次の章から）</text>
+
+          <line class="d-line" x1="180" y1="70" x2="218" y2="70" marker-end="url(#sdf-ah)"/>
+          <line class="d-line" x1="360" y1="70" x2="398" y2="70" marker-end="url(#sdf-ah)"/>
+          <line class="d-line" x1="620" y1="70" x2="658" y2="70" marker-end="url(#sdf-ah)"/>
+          <line class="d-line" x1="510" y1="100" x2="510" y2="158" marker-end="url(#sdf-ah)"/>
+          <line class="d-line" x1="620" y1="195" x2="658" y2="195" marker-end="url(#sdf-ah)"/>
+        </svg>
+      </div>
+      <figcaption>図 1　SDF のファイルが配られるまでの流れ。launch file が <code>xacro</code> で展開した SDF を <code>robot_state_publisher</code> に渡す。<code>robot_state_publisher</code> は座標系の関係を配り、受け取った記述を <code>/robot_description</code> にそのまま配る。読む側のうち、スライダーの窓（<code>joint_state_publisher_gui</code>）は、受け取った SDF を自分で読む（4-1 節。スライダーの無い <code>joint_state_publisher</code> を使うときは、launch file が parameter で記述を渡す）。RViz2 は、原稿の手順ではこの記述からロボットを描く（作成時には画面で確かめていない）。Gazebo は次の章から読む。横に長い図は、狭い画面では横にスクロールして見る。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>SDF は URDF より多くのことを書けるので、<code>sdformat_urdf</code> が URDF の形に移せない書き方がある。Jazzy の版のソースでは、主に次のものが読めずにエラーになる。</p>
+      <ul>
+        <li><code>&lt;world&gt;</code> を含む SDF（読めるのは、<code>&lt;world&gt;</code> の外にある 1 つの <code>&lt;model&gt;</code> だけ）。</li>
+        <li><code>&lt;model&gt;</code> に 0 でない置き場所（<code>&lt;pose&gt;</code>）か、<code>relative_to</code> を書いたもの。置き場所は、世界の中でのロボットの位置で、ロボットの形の記述には含めない。</li>
+        <li>木にならないつながり。URDF の木の根には、model の <span class="term">canonical link</span>（model の基準にする link。<code>canonical_link</code> の属性で決める。書かなければ、model の直下の最初の link になる）が使われるので、canonical link を joint の子にはできない。</li>
+      </ul>
+      <p>joint の種類で URDF の形にそのまま移せるのは、<code>continuous</code>・<code>fixed</code>・<code>prismatic</code>・<code>revolute</code> だけである。<code>sdformat_urdf</code> の説明（README）は、ほかの種類（<code>ball</code>・<code>universal</code> など）をエラーとしているが、Jazzy の版のソースでは、エラーにせず URDF の <code>floating</code>（どの向きにも動ける joint）に置き換えて読む。<code>robot_state_publisher</code> は <code>floating</code> の joint の関係を配らない（<code>robot_state_publisher</code> のソースで確かめた）ので、その先の link の位置は tf に届かない。どちらにしても、Nav2 に載せるロボットの記述では、この 4 種類だけを使う。README は、<code>&lt;model&gt;</code> の中に別の <code>&lt;model&gt;</code> を入れたものもエラーとしている（作成時には、ソースでは確かめていない）。</p>
+      <p>このほか、色は <code>&lt;ambient&gt;</code> と <code>&lt;diffuse&gt;</code> から 1 つの色に計算し直される（3-3 節）。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. 準備</h2>
+    <div class="prose">
+      <p><code>sdformat_urdf</code> を入れる。1 つめのターミナル（T1）で次を実行する。<code># T1</code> は「1 つめのターミナルで実行する」という印で、<code>#</code> から後はコメントなので打たなくてよい。</p>
+    </div>
+<pre class="cmd"><code># T1
+sudo apt update
+
+sudo apt upgrade
+
+sudo apt install ros-jazzy-sdformat-urdf</code></pre>
+    <div class="prose">
+      <p>Setting Up The URDF の章の 2 節と同じく、入れる前に一覧を新しくし、入っているパッケージを新しい版にしておく。<code>sdformat_urdf</code> は、<code>urdf</code> の読むための部品として登録されるので、入れるだけで使われるようになる（パッケージの設定やコードに書き足すものは無い）。</p>
+      <p>このページのファイルは、どれも Setting Up The URDF の章で作ったパッケージのフォルダ（<code>~/sam_bot_ws/src/sam_bot_description</code>）からの相対のパスで書く。T1 をそこへ移しておく。</p>
+    </div>
+<pre class="cmd"><code># T1
+source /opt/ros/jazzy/setup.bash
+
+cd ~/sam_bot_ws/src/sam_bot_description</code></pre>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">3. SDF を書く</h2>
+    <div class="prose">
+      <p>SDF の <code>sam_bot</code> は、Setting Up The URDF の章の 6 節の URDF（物理の性質を足したもの）と、同じ部品を同じ位置に持つ。書き方の主な違いを先に表にしておく。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption>表 1　URDF と SDF の書き方の違い（このページで使うもの）</caption>
+        <thead><tr><th>書くもの</th><th>URDF（Setting Up The URDF の章）</th><th>SDF（このページ）</th></tr></thead>
+        <tbody>
+          <tr><td>全体</td><td><code>&lt;robot name="sam_bot"&gt;</code></td><td><code>&lt;sdf version="1.8"&gt;</code> の中の <code>&lt;model name='sam_bot' canonical_link='base_link'&gt;</code></td></tr>
+          <tr><td>joint の位置</td><td><code>&lt;origin xyz="…" rpy="…"/&gt;</code>（親の link から見た位置）</td><td><code>&lt;pose relative_to="base_link"&gt;x y z roll pitch yaw&lt;/pose&gt;</code>（何から見た位置かを <code>relative_to</code> で書く）</td></tr>
+          <tr><td>link の位置</td><td>書かない（joint の位置で決まる）</td><td><code>&lt;pose relative_to="…_joint"/&gt;</code>（joint と同じ位置に置く）</td></tr>
+          <tr><td>joint の親と子</td><td><code>&lt;parent link="…"/&gt;</code> の属性</td><td><code>&lt;parent&gt;…&lt;/parent&gt;</code> の中身</td></tr>
+          <tr><td>形の大きさ</td><td><code>&lt;box size="…"/&gt;</code> の属性</td><td><code>&lt;box&gt;&lt;size&gt;…&lt;/size&gt;&lt;/box&gt;</code> の中身</td></tr>
+          <tr><td>色</td><td><code>&lt;material name="Cyan"&gt;&lt;color rgba="…"/&gt;</code></td><td><code>&lt;material&gt;</code> の中の <code>&lt;ambient&gt;</code>（環境の光での色）と <code>&lt;diffuse&gt;</code>（光源の光を受けて散らす色）</td></tr>
+          <tr><td>重さ</td><td><code>&lt;mass value="…"/&gt;</code> と <code>&lt;inertia ixx="…" …/&gt;</code> の属性</td><td><code>&lt;mass&gt;</code> と <code>&lt;inertia&gt;</code> の中の <code>&lt;ixx&gt;</code> などの中身</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>URDF が値を属性（<code>size="…"</code>）に書くところを、SDF は子の要素の中身に書くことが多い。位置は、どちらも 6 つの数（x・y・z の移動と、roll・pitch・yaw の回転。長さは m、角度はラジアン）で書く。3-1 節から 3-6 節で部品ごとに読み、3-7 節でファイルに書く。3-1 節から 3-6 節のコードは、どれもファイルの抜粋で、打ち込む必要はない。</p>
+    </div>
+
+    <h3 id="s3-1">3-1. 外枠と定数</h3>
+    <div class="prose">
+      <p>ファイルの始まり（ファイルの抜粋）:</p>
+    </div>
+<pre class="out"><code>&lt;?xml version="1.0" ?&gt;
+&lt;sdf version="1.8" xmlns:xacro="http://ros.org/wiki/xacro"&gt;
+  &lt;model name='sam_bot' canonical_link='base_link'&gt;
+
+    &lt;!-- Define robot constants --&gt;
+    &lt;xacro:property name="base_width" value="0.31"/&gt;
+    &lt;xacro:property name="base_length" value="0.42"/&gt;
+    &lt;xacro:property name="base_height" value="0.18"/&gt;
+
+    &lt;xacro:property name="wheel_radius" value="0.10"/&gt;
+    &lt;xacro:property name="wheel_width" value="0.04"/&gt;
+    &lt;xacro:property name="wheel_ygap" value="0.025"/&gt;
+    &lt;xacro:property name="wheel_zoff" value="0.05"/&gt;
+    &lt;xacro:property name="wheel_xoff" value="0.12"/&gt;
+
+    &lt;xacro:property name="caster_xoff" value="0.14"/&gt;</code></pre>
+    <div class="prose">
+      <p>全体を <code>&lt;sdf&gt;</code> で囲み、使う SDF の版（1.8）を書く。<code>xmlns:xacro</code> は、URDF のときと同じく xacro の書き方を使う宣言である。xacro は XML の書式なら何にでも使えるので、SDF の中でも定数とマクロを書ける。</p>
+      <p><code>&lt;model&gt;</code> の <code>canonical_link='base_link'</code> は、model の基準にする link を台車にする指定である。1 節のとおり、<code>sdformat_urdf</code> はこの link を木の根にする。URDF の章の木と同じく、根は <code>base_link</code> になる。定数は URDF の章の 3-1 節と同じである。</p>
+    </div>
+
+    <h3 id="s3-2">3-2. 慣性のマクロ</h3>
+    <div class="prose">
+      <p>箱・円柱・球の慣性を計算するマクロ（ファイルの抜粋。円柱と球のマクロも同じ形で続く）:</p>
+    </div>
+<pre class="out"><code>    &lt;!-- Define some commonly used inertial properties  --&gt;
+    &lt;xacro:macro name="box_inertia" params="m w h d"&gt;
+      &lt;inertial&gt;
+        &lt;pose&gt;0 0 0 ${pi/2} 0 ${pi/2}&lt;/pose&gt;
+        &lt;mass&gt;${m}&lt;/mass&gt;
+        &lt;inertia&gt;
+          &lt;ixx&gt;${(m/12) * (h*h + d*d)}&lt;/ixx&gt;
+          &lt;ixy&gt;0.0&lt;/ixy&gt;
+          &lt;ixz&gt;0.0&lt;/ixz&gt;
+          &lt;iyy&gt;${(m/12) * (w*w + d*d)}&lt;/iyy&gt;
+          &lt;iyz&gt;0.0&lt;/iyz&gt;
+          &lt;izz&gt;${(m/12) * (w*w + h*h)}&lt;/izz&gt;
+        &lt;/inertia&gt;
+      &lt;/inertial&gt;
+    &lt;/xacro:macro&gt;</code></pre>
+    <div class="prose">
+      <p>URDF の章の 6 節のマクロと、計算の式も重さの置き方も同じである。違うのは書き方だけで、<code>&lt;origin rpy="${pi/2} 0 ${pi/2}"/&gt;</code> が <code>&lt;pose&gt;0 0 0 ${pi/2} 0 ${pi/2}&lt;/pose&gt;</code> に、<code>ixx="…"</code> の属性が <code>&lt;ixx&gt;…&lt;/ixx&gt;</code> の要素になっている。</p>
+    </div>
+
+    <h3 id="s3-3">3-3. 台車（base_link）</h3>
+    <div class="prose">
+      <p>台車の link（ファイルの抜粋）:</p>
+    </div>
+<pre class="out"><code>    &lt;!-- Robot Base --&gt;
+    &lt;link name='base_link'&gt;
+      &lt;must_be_base_link&gt;true&lt;/must_be_base_link&gt;
+      &lt;visual name="base_link_visual"&gt;
+        &lt;geometry&gt;
+          &lt;box&gt;&lt;size&gt;
+            ${base_length} ${base_width} ${base_height}
+          &lt;/size&gt;&lt;/box&gt;
+        &lt;/geometry&gt;
+        &lt;material&gt;
+          &lt;ambient&gt;0 1 1 1&lt;/ambient&gt;
+          &lt;diffuse&gt;0 1 1 1&lt;/diffuse&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+
+      &lt;collision name="base_link_collision"&gt;
+        &lt;geometry&gt;
+          &lt;box&gt;&lt;size&gt;
+            ${base_length} ${base_width} ${base_height}
+          &lt;/size&gt;&lt;/box&gt;
+        &lt;/geometry&gt;
+      &lt;/collision&gt;
+    &lt;/link&gt;</code></pre>
+    <div class="prose">
+      <p>見た目（<code>&lt;visual&gt;</code>）とぶつかる形（<code>&lt;collision&gt;</code>）は URDF の章と同じ箱である。SDF では、<code>&lt;visual&gt;</code> と <code>&lt;collision&gt;</code> に名前（<code>name</code>）を付ける。</p>
+      <p>色は、<code>&lt;ambient&gt;</code>（環境の光での色）と <code>&lt;diffuse&gt;</code>（光源の光を受けて散らす色）の 2 つで書く（どちらも赤・緑・青・不透明さを 0〜1 で書く。ここでは水色）。URDF の色（<code>material</code>）は 1 つしか持てないので、<code>sdformat_urdf</code> は <code>0.4 × ambient + 0.8 × diffuse</code> で 1 つの色に計算し直す。車輪（3-5 節）の灰色は、0.4 × 0.3 + 0.8 × 0.7 = 0.68 の明るさの灰色になる。</p>
+      <p><code>&lt;must_be_base_link&gt;</code> は、公式の原稿と手引きの最後の形の SDF にある要素である。原稿はその意味を説明していないが、SDF の仕様の説明（<code>gz sdf -d 1.8</code> で表示できる）では、<code>true</code> にした link は、6 つの向き（3 つの移動と 3 つの回転）に動け、世界の直接の子になる。シミュレーターの中でロボットの全体を自由に動かす根にするための指定と読める。<code>robot_state_publisher</code> の側の変換には使われない。このページでは、原稿のとおりに残す。</p>
+      <p>URDF の章との違いがある。台車の link に重さ（<code>&lt;inertial&gt;</code>）を書いていないのは同じだが、SDF では、<code>&lt;inertial&gt;</code> を書かない link にも、既定の重さ（質量 1 kg、慣性モーメントの対角 1）が入る（このページの 6 節）。また、5-1 節で見るとおり、URDF の章の 6 節では出なかった警告が出る。</p>
+    </div>
+
+    <h3 id="s3-4">3-4. 地面の上の点（base_footprint）</h3>
+    <div class="prose">
+      <p>地面の上の点の link と、台車とつなぐ joint（ファイルの抜粋）:</p>
+    </div>
+<pre class="out"><code>    &lt;!-- Robot Footprint --&gt;
+    &lt;link name='base_footprint'&gt;
+      &lt;pose relative_to="base_joint"/&gt;
+      &lt;xacro:box_inertia m="15" w="${base_width}" d="${base_length}" h="${base_height}"/&gt;
+    &lt;/link&gt;
+
+    &lt;joint name='base_joint' type='fixed'&gt;
+      &lt;parent&gt;base_link&lt;/parent&gt;
+      &lt;child&gt;base_footprint&lt;/child&gt;
+      &lt;pose relative_to="base_link"&gt;0.0 0.0 ${-(wheel_radius+wheel_zoff)} 0 0 0&lt;/pose&gt;
+    &lt;/joint&gt;</code></pre>
+    <div class="prose">
+      <p>joint の <code>&lt;pose relative_to="base_link"&gt;</code> は、「親の <code>base_link</code> から見て、joint を 0.15 m 下に置く」という意味で、URDF の章の <code>&lt;origin xyz="0.0 0.0 ${-(wheel_radius+wheel_zoff)}"/&gt;</code> と同じ位置である。link の側の <code>&lt;pose relative_to="base_joint"/&gt;</code> は、中身の数を書かない（すべて 0）ので、「<code>base_footprint</code> を <code>base_joint</code> と同じ位置に置く」という意味になる。</p>
+      <p>SDF では、link も joint もそれぞれ自分の位置を持てる。URDF は「joint の位置 ＝ 子の link の座標系の原点」と決まっているので、URDF と同じ関係にするには、このように joint を親の link から見た位置に置き、子の link を joint に重ねる。<code>relative_to</code> は飾りではない。省くと、何から見た位置かが SDF の既定に変わる（SDF の仕様の説明では、<code>pose</code> は既定で、それを含む要素の親の座標系から見た位置になる。link なら model の座標系である。joint は例外で、子の link から見た位置になる）。原稿の書き方から <code>relative_to</code> だけを消すと、URDF と同じ関係にならない。台車の重さ（15 kg）は、URDF の章と同じく <code>base_footprint</code> に置く。</p>
+    </div>
+
+    <h3 id="s3-5">3-5. 駆動の車輪（マクロで 2 つ）</h3>
+    <div class="prose">
+      <p>車輪のマクロと、それを使う 2 行（ファイルの抜粋）:</p>
+    </div>
+<pre class="out"><code>    &lt;!-- Wheels --&gt;
+    &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
+      &lt;link name="${prefix}_link"&gt;
+        &lt;pose relative_to="${prefix}_joint"/&gt;
+
+        &lt;visual name="${prefix}_link_visual"&gt;
+          &lt;pose relative_to="${prefix}_link"&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;
+          &lt;geometry&gt;
+            &lt;cylinder&gt;
+              &lt;radius&gt;${wheel_radius}&lt;/radius&gt;
+              &lt;length&gt;${wheel_width}&lt;/length&gt;
+            &lt;/cylinder&gt;
+          &lt;/geometry&gt;
+          &lt;material&gt;
+            &lt;ambient&gt;0.3 0.3 0.3 1.0&lt;/ambient&gt;
+            &lt;diffuse&gt;0.7 0.7 0.7 1.0&lt;/diffuse&gt;
+          &lt;/material&gt;
+        &lt;/visual&gt;
+
+        &lt;collision name="${prefix}_link_collision"&gt;
+          &lt;pose relative_to="${prefix}_link"&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;
+          &lt;geometry&gt;
+            &lt;cylinder&gt;
+              &lt;radius&gt;${wheel_radius}&lt;/radius&gt;
+              &lt;length&gt;${wheel_width}&lt;/length&gt;
+            &lt;/cylinder&gt;
+          &lt;/geometry&gt;
+        &lt;/collision&gt;
+
+        &lt;xacro:cylinder_inertia m="0.5" r="${wheel_radius}" h="${wheel_width}"/&gt;
+      &lt;/link&gt;
+
+      &lt;joint name="${prefix}_joint" type="continuous"&gt;
+        &lt;parent&gt;base_link&lt;/parent&gt;
+        &lt;child&gt;${prefix}_link&lt;/child&gt;
+        &lt;pose relative_to="base_link"&gt;${x_reflect*wheel_xoff} ${y_reflect*(base_width/2+wheel_ygap)} ${-wheel_zoff} 0 0 0&lt;/pose&gt;
+        &lt;axis&gt;
+          &lt;xyz&gt;0 1 0&lt;/xyz&gt;
+        &lt;/axis&gt;
+      &lt;/joint&gt;
+    &lt;/xacro:macro&gt;
+
+    &lt;xacro:wheel prefix="drivewhl_l" x_reflect="-1" y_reflect="1" /&gt;
+    &lt;xacro:wheel prefix="drivewhl_r" x_reflect="-1" y_reflect="-1" /&gt;</code></pre>
+    <div class="prose">
+      <p>位置・大きさ・重さは URDF の章の 3-4 節・6 節と同じである。見た目とぶつかる形の円柱は、<code>&lt;pose relative_to="${prefix}_link"&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;</code> で x の軸のまわりに 90 度倒し、車軸を y の向きにする。</p>
+      <p>joint の種類は、URDF の章と同じ <code>continuous</code>（角度に限りが無く、回り続けられる joint）にする。ここは公式の原稿と違う。原稿の SDF は、<code>type="revolute"</code>（回る範囲を決める joint）にして、範囲を <code>&lt;lower&gt;-inf&lt;/lower&gt;</code> から <code>&lt;upper&gt;inf&lt;/upper&gt;</code>（無限）にしている。どちらも車輪が回り続けることを表すが、範囲が無限の <code>revolute</code> は、5-3 節のスライダーの窓が扱えない。このページでは、URDF の章と同じ動きにするために <code>continuous</code> にした。次の Setting Up Odometry の章では、スライダーの窓を使わなくなる。公式の手引きの最後の形の SDF（<code>navigation2_tutorials</code>）は <code>revolute</code> のままなので、そこからファイルを写すときは、この違いに気をつける。</p>
+    </div>
+
+    <h3 id="s3-6">3-6. キャスター</h3>
+    <div class="prose">
+      <p>キャスターの link と joint（ファイルの抜粋）:</p>
+    </div>
+<pre class="out"><code>    &lt;link name="front_caster"&gt;
+      &lt;pose relative_to="caster_joint"/&gt;
+
+      &lt;visual name="front_caster_visual"&gt;
+        &lt;geometry&gt;
+          &lt;sphere&gt;
+            &lt;radius&gt;${(wheel_radius+wheel_zoff-(base_height/2))}&lt;/radius&gt;
+          &lt;/sphere&gt;
+        &lt;/geometry&gt;
+        &lt;material&gt;
+          &lt;ambient&gt;0 1 1 1&lt;/ambient&gt;
+          &lt;diffuse&gt;0 1 1 1&lt;/diffuse&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+
+      &lt;collision name="front_caster_collision"&gt;
+        &lt;geometry&gt;
+          &lt;sphere&gt;
+            &lt;radius&gt;${(wheel_radius+wheel_zoff-(base_height/2))}&lt;/radius&gt;
+          &lt;/sphere&gt;
+        &lt;/geometry&gt;
+      &lt;/collision&gt;
+
+      &lt;xacro:sphere_inertia m="0.5" r="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+    &lt;/link&gt;
+
+    &lt;joint name="caster_joint" type="fixed"&gt;
+      &lt;parent&gt;base_link&lt;/parent&gt;
+      &lt;child&gt;front_caster&lt;/child&gt;
+      &lt;pose relative_to="base_link"&gt;${caster_xoff} 0.0 ${-(base_height/2)} 0 0 0&lt;/pose&gt;
+    &lt;/joint&gt;</code></pre>
+    <div class="prose">
+      <p>URDF の章の 3-5 節・6 節と同じく、半径 0.06 m の球を、<code>fixed</code> の joint で台車の前の下の面（前へ 0.14 m、下へ 0.09 m）に付ける。</p>
+    </div>
+
+    <h3 id="s3-7">3-7. ファイルに書く</h3>
+    <div class="prose">
+      <p>3-1 節から 3-6 節をまとめて、<code>src/description/sam_bot_description.sdf</code> に書く。URDF のファイル（<code>sam_bot_description.urdf</code>）は消さずに残す（4-1 節で、どちらを使うかを launch file の既定で決める）。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/src/description/sam_bot_description.sdf</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; src/description/sam_bot_description.sdf &lt;&lt;'EOF'
+&lt;?xml version="1.0" ?&gt;
+&lt;sdf version="1.8" xmlns:xacro="http://ros.org/wiki/xacro"&gt;
+  &lt;model name='sam_bot' canonical_link='base_link'&gt;
+
+    &lt;!-- Define robot constants --&gt;
+    &lt;xacro:property name="base_width" value="0.31"/&gt;
+    &lt;xacro:property name="base_length" value="0.42"/&gt;
+    &lt;xacro:property name="base_height" value="0.18"/&gt;
+
+    &lt;xacro:property name="wheel_radius" value="0.10"/&gt;
+    &lt;xacro:property name="wheel_width" value="0.04"/&gt;
+    &lt;xacro:property name="wheel_ygap" value="0.025"/&gt;
+    &lt;xacro:property name="wheel_zoff" value="0.05"/&gt;
+    &lt;xacro:property name="wheel_xoff" value="0.12"/&gt;
+
+    &lt;xacro:property name="caster_xoff" value="0.14"/&gt;
+
+    &lt;!-- Define some commonly used inertial properties  --&gt;
+    &lt;xacro:macro name="box_inertia" params="m w h d"&gt;
+      &lt;inertial&gt;
+        &lt;pose&gt;0 0 0 ${pi/2} 0 ${pi/2}&lt;/pose&gt;
+        &lt;mass&gt;${m}&lt;/mass&gt;
+        &lt;inertia&gt;
+          &lt;ixx&gt;${(m/12) * (h*h + d*d)}&lt;/ixx&gt;
+          &lt;ixy&gt;0.0&lt;/ixy&gt;
+          &lt;ixz&gt;0.0&lt;/ixz&gt;
+          &lt;iyy&gt;${(m/12) * (w*w + d*d)}&lt;/iyy&gt;
+          &lt;iyz&gt;0.0&lt;/iyz&gt;
+          &lt;izz&gt;${(m/12) * (w*w + h*h)}&lt;/izz&gt;
+        &lt;/inertia&gt;
+      &lt;/inertial&gt;
+    &lt;/xacro:macro&gt;
+
+    &lt;xacro:macro name="cylinder_inertia" params="m r h"&gt;
+      &lt;inertial&gt;
+        &lt;pose&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;
+        &lt;mass&gt;${m}&lt;/mass&gt;
+        &lt;inertia&gt;
+          &lt;ixx&gt;${(m/12) * (3*r*r + h*h)}&lt;/ixx&gt;
+          &lt;ixy&gt;0.0&lt;/ixy&gt;
+          &lt;ixz&gt;0.0&lt;/ixz&gt;
+          &lt;iyy&gt;${(m/12) * (3*r*r + h*h)}&lt;/iyy&gt;
+          &lt;iyz&gt;0.0&lt;/iyz&gt;
+          &lt;izz&gt;${(m/2) * (r*r)}&lt;/izz&gt;
+        &lt;/inertia&gt;
+      &lt;/inertial&gt;
+    &lt;/xacro:macro&gt;
+
+
+    &lt;xacro:macro name="sphere_inertia" params="m r"&gt;
+      &lt;inertial&gt;
+        &lt;mass&gt;${m}&lt;/mass&gt;
+        &lt;inertia&gt;
+          &lt;ixx&gt;${(2/5) * m * (r*r)}&lt;/ixx&gt;
+          &lt;ixy&gt;0.0&lt;/ixy&gt;
+          &lt;ixz&gt;0.0&lt;/ixz&gt;
+          &lt;iyy&gt;${(2/5) * m * (r*r)}&lt;/iyy&gt;
+          &lt;iyz&gt;0.0&lt;/iyz&gt;
+          &lt;izz&gt;${(2/5) * m * (r*r)}&lt;/izz&gt;
+        &lt;/inertia&gt;
+      &lt;/inertial&gt;
+    &lt;/xacro:macro&gt;
+
+    &lt;!-- Robot Base --&gt;
+    &lt;link name='base_link'&gt;
+      &lt;must_be_base_link&gt;true&lt;/must_be_base_link&gt;
+      &lt;visual name="base_link_visual"&gt;
+        &lt;geometry&gt;
+          &lt;box&gt;&lt;size&gt;
+            ${base_length} ${base_width} ${base_height}
+          &lt;/size&gt;&lt;/box&gt;
+        &lt;/geometry&gt;
+        &lt;material&gt;
+          &lt;ambient&gt;0 1 1 1&lt;/ambient&gt;
+          &lt;diffuse&gt;0 1 1 1&lt;/diffuse&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+
+      &lt;collision name="base_link_collision"&gt;
+        &lt;geometry&gt;
+          &lt;box&gt;&lt;size&gt;
+            ${base_length} ${base_width} ${base_height}
+          &lt;/size&gt;&lt;/box&gt;
+        &lt;/geometry&gt;
+      &lt;/collision&gt;
+    &lt;/link&gt;
+
+    &lt;!-- Robot Footprint --&gt;
+    &lt;link name='base_footprint'&gt;
+      &lt;pose relative_to="base_joint"/&gt;
+      &lt;xacro:box_inertia m="15" w="${base_width}" d="${base_length}" h="${base_height}"/&gt;
+    &lt;/link&gt;
+
+    &lt;joint name='base_joint' type='fixed'&gt;
+      &lt;parent&gt;base_link&lt;/parent&gt;
+      &lt;child&gt;base_footprint&lt;/child&gt;
+      &lt;pose relative_to="base_link"&gt;0.0 0.0 ${-(wheel_radius+wheel_zoff)} 0 0 0&lt;/pose&gt;
+    &lt;/joint&gt;
+
+
+    &lt;!-- Wheels --&gt;
+    &lt;xacro:macro name="wheel" params="prefix x_reflect y_reflect"&gt;
+      &lt;link name="${prefix}_link"&gt;
+        &lt;pose relative_to="${prefix}_joint"/&gt;
+
+        &lt;visual name="${prefix}_link_visual"&gt;
+          &lt;pose relative_to="${prefix}_link"&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;
+          &lt;geometry&gt;
+            &lt;cylinder&gt;
+              &lt;radius&gt;${wheel_radius}&lt;/radius&gt;
+              &lt;length&gt;${wheel_width}&lt;/length&gt;
+            &lt;/cylinder&gt;
+          &lt;/geometry&gt;
+          &lt;material&gt;
+            &lt;ambient&gt;0.3 0.3 0.3 1.0&lt;/ambient&gt;
+            &lt;diffuse&gt;0.7 0.7 0.7 1.0&lt;/diffuse&gt;
+          &lt;/material&gt;
+        &lt;/visual&gt;
+
+        &lt;collision name="${prefix}_link_collision"&gt;
+          &lt;pose relative_to="${prefix}_link"&gt;0 0 0 ${pi/2} 0 0&lt;/pose&gt;
+          &lt;geometry&gt;
+            &lt;cylinder&gt;
+              &lt;radius&gt;${wheel_radius}&lt;/radius&gt;
+              &lt;length&gt;${wheel_width}&lt;/length&gt;
+            &lt;/cylinder&gt;
+          &lt;/geometry&gt;
+        &lt;/collision&gt;
+
+        &lt;xacro:cylinder_inertia m="0.5" r="${wheel_radius}" h="${wheel_width}"/&gt;
+      &lt;/link&gt;
+
+      &lt;joint name="${prefix}_joint" type="continuous"&gt;
+        &lt;parent&gt;base_link&lt;/parent&gt;
+        &lt;child&gt;${prefix}_link&lt;/child&gt;
+        &lt;pose relative_to="base_link"&gt;${x_reflect*wheel_xoff} ${y_reflect*(base_width/2+wheel_ygap)} ${-wheel_zoff} 0 0 0&lt;/pose&gt;
+        &lt;axis&gt;
+          &lt;xyz&gt;0 1 0&lt;/xyz&gt;
+        &lt;/axis&gt;
+      &lt;/joint&gt;
+    &lt;/xacro:macro&gt;
+
+    &lt;xacro:wheel prefix="drivewhl_l" x_reflect="-1" y_reflect="1" /&gt;
+    &lt;xacro:wheel prefix="drivewhl_r" x_reflect="-1" y_reflect="-1" /&gt;
+
+    &lt;link name="front_caster"&gt;
+      &lt;pose relative_to="caster_joint"/&gt;
+
+      &lt;visual name="front_caster_visual"&gt;
+        &lt;geometry&gt;
+          &lt;sphere&gt;
+            &lt;radius&gt;${(wheel_radius+wheel_zoff-(base_height/2))}&lt;/radius&gt;
+          &lt;/sphere&gt;
+        &lt;/geometry&gt;
+        &lt;material&gt;
+          &lt;ambient&gt;0 1 1 1&lt;/ambient&gt;
+          &lt;diffuse&gt;0 1 1 1&lt;/diffuse&gt;
+        &lt;/material&gt;
+      &lt;/visual&gt;
+
+      &lt;collision name="front_caster_collision"&gt;
+        &lt;geometry&gt;
+          &lt;sphere&gt;
+            &lt;radius&gt;${(wheel_radius+wheel_zoff-(base_height/2))}&lt;/radius&gt;
+          &lt;/sphere&gt;
+        &lt;/geometry&gt;
+      &lt;/collision&gt;
+
+      &lt;xacro:sphere_inertia m="0.5" r="${(wheel_radius+wheel_zoff-(base_height/2))}"/&gt;
+    &lt;/link&gt;
+
+    &lt;joint name="caster_joint" type="fixed"&gt;
+      &lt;parent&gt;base_link&lt;/parent&gt;
+      &lt;child&gt;front_caster&lt;/child&gt;
+      &lt;pose relative_to="base_link"&gt;${caster_xoff} 0.0 ${-(base_height/2)} 0 0 0&lt;/pose&gt;
+    &lt;/joint&gt;
+  &lt;/model&gt;
+&lt;/sdf&gt;
+EOF</code></pre>
+    <div class="prose">
+      <p>書いたファイルを <code>xacro</code> で展開し、Gazebo のコマンド <code>gz sdf -k</code> で、SDF の書き方として正しいかを確かめる（<code>gz</code> は、環境構築の章の 8 節で入れた Gazebo のコマンドである）。</p>
+    </div>
+<pre class="cmd"><code># T1
+xacro src/description/sam_bot_description.sdf &gt; /tmp/sam_bot.sdf
+
+gz sdf -k /tmp/sam_bot.sdf</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>Valid.</code></pre>
+      <div class="prose">
+        <p><code>Valid.</code> だけが出れば、SDF の書き方としては正しい。XML の閉じ忘れは、何行めのどの要素かを示すエラーになる。ただし、要素の名前の誤り（たとえば <code>&lt;radius&gt;</code> を <code>&lt;radus&gt;</code>）は、「SDF に定義されていない要素」という <code>Warning</code> の行が出るだけで、最後は <code>Valid.</code> になる（作成時の環境で、どちらも試した。要素の名前の誤りでは、終了コードも 0 だった）。<code>Valid.</code> の前に <code>Warning</code> の行が無いことも確かめる。<code>/tmp/sam_bot.sdf</code> は確かめるための一時のファイルで、残しておく必要はない。URDF の章の <code>check_urdf</code> は URDF だけを読む道具なので、SDF の確かめには使わない。</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">4. ビルドして起動する</h2>
+
+    <h3 id="s4-1">4-1. launch file の既定を SDF にする</h3>
+    <div class="prose">
+      <p>Setting Up The URDF の章の 4-2 節の launch file は、<code>default_model_path</code> で、起動するときに読むファイルの既定を決めている。これを SDF のファイルに変える。変えるのは <code>default_model_path</code> の行の最後のファイル名（<code>sam_bot_description.urdf</code> を <code>sam_bot_description.sdf</code> に）だけで、そのほかは URDF の章と同じである。ファイルの全体として書き直す。</p>
+      <p>ファイル: <code>~/sam_bot_ws/src/sam_bot_description/launch/display.launch.py</code></p>
+    </div>
+<pre class="cmd"><code># T1
+cat &gt; launch/display.launch.py &lt;&lt;'EOF'
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition, UnlessCondition
+from launch.substitutions import Command, LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+import os
+
+def generate_launch_description():
+    # robot_state_publisher・joint_state_publisher（または GUI 付き）・RViz2 を起動する一覧を返す
+    pkg_share = FindPackageShare(package='sam_bot_description').find('sam_bot_description')
+    default_model_path = os.path.join(pkg_share, 'src', 'description', 'sam_bot_description.sdf')
+    default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
+
+    robot_state_publisher_node = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{'robot_description': Command(['xacro ', LaunchConfiguration('model')])}]
+    )
+    joint_state_publisher_node = Node(
+        package='joint_state_publisher',
+        executable='joint_state_publisher',
+        name='joint_state_publisher',
+        parameters=[{'robot_description': Command(['xacro ', default_model_path])}],
+        condition=UnlessCondition(LaunchConfiguration('gui'))
+    )
+    joint_state_publisher_gui_node = Node(
+        package='joint_state_publisher_gui',
+        executable='joint_state_publisher_gui',
+        name='joint_state_publisher_gui',
+        condition=IfCondition(LaunchConfiguration('gui'))
+    )
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        output='screen',
+        arguments=['-d', LaunchConfiguration('rvizconfig')],
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument(name='gui', default_value='True', description='Flag to enable joint_state_publisher_gui'),
+        DeclareLaunchArgument(name='model', default_value=default_model_path, description='Absolute path to robot model file'),
+        DeclareLaunchArgument(name='rvizconfig', default_value=default_rviz_config_path, description='Absolute path to rviz config file'),
+        joint_state_publisher_node,
+        joint_state_publisher_gui_node,
+        robot_state_publisher_node,
+        rviz_node
+    ])
+EOF</code></pre>
+    <div class="prose">
+      <p>launch file の中は、ファイルが URDF か SDF かを区別していない。<code>Command(['xacro ', …])</code> で展開した文字列を、<code>robot_state_publisher</code> と <code>joint_state_publisher</code> の parameter の <code>robot_description</code> に渡すだけである。読み分けは、1 節の <code>urdf</code> の部品と、<code>joint_state_publisher</code>（根の要素が <code>&lt;sdf&gt;</code> なら SDF として読む作り）の側で行われる。</p>
+      <p><code>package.xml</code> と <code>CMakeLists.txt</code> は、URDF の章のままでよい。<code>CMakeLists.txt</code> の <code>install(DIRECTORY src launch rviz …)</code> は <code>src</code> のフォルダを丸ごと写すので、SDF のファイルも <code>install</code> に写される。</p>
+    </div>
+
+    <h3 id="s4-2">4-2. ビルドする</h3>
+<pre class="cmd"><code># T1
+cd ~/sam_bot_ws
+
+colcon build
+
+source install/setup.bash</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>Starting &gt;&gt;&gt; sam_bot_description
+Finished &lt;&lt;&lt; sam_bot_description [1.22s]
+
+Summary: 1 package finished [1.45s]</code></pre>
+      <div class="prose">
+        <p>URDF の章の 4-5 節と同じく、<code>Summary: 1 package finished</code> が出れば、ビルドは通った（秒数は環境によって変わる）。公式の原稿は <code>colcon build --symlink-install</code>（<code>install</code> に写す代わりに、元のファイルへのリンクを置く指定）としているが、このページでは URDF の章と同じ形でビルドする。</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5">
+    <h2 id="s5">5. 起動して確かめる</h2>
+
+    <h3 id="s5-1">5-1. RViz2 で見る</h3>
+<pre class="cmd"><code># T1
+ros2 launch sam_bot_description display.launch.py</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+      <div class="prose">
+        <p>URDF の章の 6 節の起動と同じく、RViz2 とスライダーの窓が開き、RViz2 には同じ形の <code>sam_bot</code> が描かれる。車輪の灰色は、3-3 節の計算のとおり、URDF の章の灰色（0.5）より少し明るくなる。</p>
+        <p>T1 のログには、URDF の章の 6 節では出なかった <code>kdl_parser</code> の警告が出る（作成時の環境で <code>robot_state_publisher</code> を単独で起動したときの行。launch から起動すると、行の頭にプロセスの名前〈<code>[robot_state_publisher-N]</code> の形〉が付く）:</p>
+      </div>
+<pre class="out"><code>[WARN] [1796292605.443099849] [kdl_parser]: The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[INFO] [1796292605.449120065] [robot_state_publisher]: Robot initialized</code></pre>
+      <div class="prose">
+        <p>「根の link の <code>base_link</code> に慣性が書かれているが、対応していない」という警告で、URDF の章の 6 節で説明した警告と同じである。けれども、SDF の台車の link には <code>&lt;inertial&gt;</code> を書いていない。それでも出るのは、<code>sdformat_urdf</code> が、SDF のどの link についても、URDF の重さの欄（<code>inertial</code>）を必ず作って写すからである。<code>kdl_parser</code> は、根の link にこの欄があるかだけを見て警告を出し、重さの値は見ない。このため、SDF で書く限り、根の link の重さを書いても書かなくても、この警告は出る（URDF の章の 6 節のように、根に重さを置かないことで避けることはできない）。公式の原稿はこの警告を「SDF から URDF への変換の癖で、無視してよい」としている。<code>robot_state_publisher</code> にとっては、URDF の章の 6 節で書いたとおり（作成時の環境で確かめた）、警告が出るだけで止まらず、<code>Robot initialized</code>（記述を読み終えた知らせ）まで進む。</p>
+        <p><code>robot_state_publisher</code> が <code>Unable to initialize urdf::model from robot description</code> を出して終わるときは、記述を読めていない。2 節の <code>ros-jazzy-sdformat-urdf</code> が入っているかを確かめる（入っていないと、SDF が URDF として読まれて失敗する。この表示は、作成時には試しておらず、ソースからの想定である）。そのほかは、URDF の章の 5-1 節と同じく、表示に出たパッケージの名前を手がかりにする。</p>
+      </div>
+    </div>
+
+    <h3 id="s5-2">5-2. 配られている関係を見る</h3>
+    <div class="prose">
+      <p>T1 の launch を動かしたまま、2 つめのターミナル（T2）を開き、URDF の章の 5-2 節と同じものを見る。まず固定の関係を見る。</p>
+    </div>
+<pre class="cmd"><code># T2
+source /opt/ros/jazzy/setup.bash
+
+ros2 topic echo /tf_static --once</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>transforms:
+- header:
+    stamp:
+      sec: 1796292003
+      nanosec: 946148756
+    frame_id: base_link
+  child_frame_id: base_footprint
+  transform:
+    translation:
+      x: 0.0
+      y: 0.0
+      z: -0.15000000000000002
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+- header:
+    stamp:
+      sec: 1796292003
+      nanosec: 946148756
+    frame_id: base_link
+  child_frame_id: front_caster
+  transform:
+    translation:
+      x: 0.14
+      y: 0.0
+      z: -0.09
+    rotation:
+      x: 0.0
+      y: 0.0
+      z: 0.0
+      w: 1.0
+---</code></pre>
+      <div class="prose">
+        <p>URDF の章の 5-2 節と同じ 2 つの関係が、同じ値で配られている（時刻は実行のたびに変わる）。SDF の <code>&lt;pose relative_to="base_link"&gt;</code> が、URDF の <code>&lt;origin&gt;</code> と同じ関係になったことが分かる。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>次に、左の車輪の位置を見る。</p>
+    </div>
+<pre class="cmd"><code># T2
+ros2 run tf2_ros tf2_echo base_link drivewhl_l_link</code></pre>
+    <div class="expect">
+      <h4>期待する結果</h4>
+<pre class="out"><code>（Waiting for transform の行が 1〜2 行出ることがある。中略）
+At time 1796292178.422194244
+- Translation: [-0.120, 0.180, -0.050]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+- Rotation: in RPY (degree) [0.000, -0.000, 0.000]
+（以下、行列の行が続き、At time からの塊が 1 秒ごとに続く）</code></pre>
+      <div class="prose">
+        <p>URDF の章の 5-2 節と同じ位置 (−0.12, 0.18, −0.05) である。車輪は回る joint なので、URDF のときと同じく、スライダーの窓（<code>joint_state_publisher_gui</code>）が <code>/joint_states</code> に角度を配り、<code>robot_state_publisher</code> がそれを受けて <code>/tf</code> に配っている。スライダーの窓も、中では <code>joint_state_publisher</code> の仕組みで SDF を読んでいる（受け取った記述の根の要素が <code>&lt;sdf&gt;</code> なので、SDF として joint を探す）。</p>
+        <p>作成時の環境では、<code>/robot_description</code> の topic に配られる文字列も確かめた。<code>robot_state_publisher</code> は、受け取った記述を URDF に直さず、展開した SDF の文字列のまま配っていた（図 1）。読む側は、それぞれの読み方で SDF を読む。</p>
+      </div>
+    </div>
+
+    <h3 id="s5-3">5-3. 車輪を回す</h3>
+    <div class="prose">
+      <p>URDF の章の 5-3 節と同じく、スライダーの窓の <code>drivewhl_l_joint</code> のスライダーを動かすと、RViz2 の左の車輪が回り、T2 の <code>tf2_echo</code> の <code>Rotation</code> が変わる。</p>
+    </div>
+    <div class="expect">
+      <h4>期待する結果</h4>
+      <div class="prose">
+        <p>想定（スライダーの窓と RViz2 は、作成時には画面で確かめていない）。URDF の章の 5-3 節と同じく、左の車輪を 90 度にすると、T2 の位置 (−0.120, 0.180, −0.050) は変わらず、四元数が <code>[0.000, 0.707, 0.000, 0.707]</code>（y の軸のまわりに 90 度）になる。窓の <code>Center</code> のボタンで 0 に戻る。</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>3-5 節で、車輪の joint を原稿の <code>revolute</code>（範囲が無限）から <code>continuous</code> に変えたのは、この窓のためである。スライダーの窓は、joint の範囲（<code>continuous</code> では −π から π）をスライダーの目盛りに割り当てる。範囲が無限だと、この割り当ての計算が「無限 ÷ 無限」になり、数として決まらない（NaN）。作成時の環境で、原稿の SDF のまま、画面を出さない設定で <code>joint_state_publisher_gui</code> を起動すると、次のエラーが出た（抜粋）。</p>
+    </div>
+<pre class="out"><code>  File "/opt/ros/jazzy/lib/python3.12/site-packages/joint_state_publisher_gui/joint_state_publisher_gui.py", line 256, in valueToSlider
+    return int((value - joint['min']) * float(RANGE) / (joint['max'] - joint['min']))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot convert float NaN to integer</code></pre>
+    <div class="prose">
+      <p>このとき、窓の node は落ちずに角度 0 を配り続けたので、車輪の関係は配られた。けれども、スライダーを動かしたときの角度の計算も同じ割り当てを逆に使うので、角度が NaN になる（作成時には、ソースの計算の式で確かめただけで、窓では確かめていない）。<code>continuous</code> にした SDF では、このエラーは出なかった。</p>
+      <p>確かめたら、T2 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して <code>tf2_echo</code> を止め、T1 で <kbd>Ctrl</kbd>+<kbd>C</kbd> を押して launch を止める（RViz2 とスライダーの窓も閉じる）。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s6">
+    <h2 id="s6">6. 製品に組み込むなら</h2>
+    <div class="prose">
+      <ul>
+        <li><strong>ロボットの記述は 1 つにする</strong>。このページから、<code>robot_state_publisher</code>・RViz2・（次の章から）Gazebo が、同じ SDF の記述を使う（ファイルを読むのは <code>xacro</code> と <code>robot_state_publisher</code> で、ほかは配られた記述を受け取る。図 1）。URDF と SDF を並べて持ち続けると、取り付け位置を片方だけ直す食い違いが起きやすい。どちらを正本にするかを決め、もう一方は使わないか、正本から作るようにする。このページでも、URDF のファイルは残してあるが、launch file の既定は SDF にした。</li>
+        <li><strong>書かなかった値にも既定が入る</strong>。3-3 節のとおり、SDF では <code>&lt;inertial&gt;</code> を書かない link にも 1 kg の重さが入る。<code>robot_state_publisher</code> は重さを使わないが、シミュレーターは重さを使って動きを計算するので、意図しない重さが動きに効きうる（作成時には Gazebo では確かめていない。次の Setting Up Odometry の章で Gazebo を使う）。製品のモデルでは、重さを持つ部品には <code>&lt;inertial&gt;</code> を書き、既定に頼らない。</li>
+        <li><strong><code>sdformat_urdf</code> の制約に合わせて書く</strong>。1 節の制約（<code>&lt;world&gt;</code> を含めない、model に置き場所を書かない、使える joint の種類）を守る。CAD の形のファイル（mesh）を使うときは、Gazebo で使われる <code>model://</code> で始まるパスを RViz2 が読めないことがある、と <code>sdformat_urdf</code> の説明にある。mesh を ROS 2 のパッケージに入れて <code>package://</code> で指し、Gazebo が探す場所の環境変数 <code>GZ_SIM_RESOURCE_PATH</code> を設定する方法が、その説明に書かれている。</li>
+        <li><strong>道具を組み合わせたら、起動して確かめる</strong>。原稿の SDF は、SDF としては正しく（<code>gz sdf -k</code> を通る）、<code>robot_state_publisher</code> も読めたが、スライダーの窓と組み合わせたときだけ問題が出た。ほかの人が作ったモデルを取り込むときは、それを読む道具ごとに起動して確かめる。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s7">
+    <h2 id="s7">次に読むもの・出典</h2>
+    <div class="prose">
+      <p>次のページ（Setting Up Odometry）では、Gazebo で <code>sam_bot</code> を走らせ、走った量（odometry）を配る（準備中）。SDF の書き方の全体は、<a href="https://sdformat.org/">SDFormat の公式のサイト</a>の<a href="https://sdformat.org/spec?ver=1.8">仕様（1.8）</a>にある。<code>sdformat_urdf</code> の制約の一覧は、<a href="https://github.com/ros/sdformat_urdf/tree/jazzy/sdformat_urdf">sdformat_urdf の説明</a>（GitHub の <code>jazzy</code> ブランチ）にある。このページに出てきた用語は、<a href="glossary.html">用語集</a>にまとめてある。</p>
+      <p>出典: Nav2 の公式の文書「<a href="https://docs.nav2.org/jazzy/configuration_and_development/first_time_robot_setup_guide/sdf/setup_sdf/">Setting Up The SDF - Gazebo</a>」（原稿: <a href="https://github.com/ros-navigation/docs.nav2.org/blob/b22554c/docs/configuration_and_development/first_time_robot_setup_guide/sdf/setup_sdf.md"><code>sdf/setup_sdf.md</code></a>、<code>ros-navigation/docs.nav2.org</code> の <code>jazzy</code> ブランチ、コミット <code>b22554c</code>、2026-08-31。著作者: Open Navigation LLC と Nav2 の文書の寄稿者）。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>。このページは、その内容を日本語で再構成し、説明の追加（1 節の SDF に移る理由・<code>sdformat_urdf</code> の仕組みと制約・図、3 節の URDF との対応の表と部品ごとの読み方、3-7 節の <code>gz sdf -k</code>、5-1 節の警告の理由、5-2 節の tf の確かめ、5-3 節、6 節）と、変更（車輪の joint を <code>revolute</code>〈範囲が無限〉から <code>continuous</code> に、<code>colcon build --symlink-install</code> を Setting Up The URDF の章と同じ <code>colcon build</code> に、launch file の 1 行の変更をファイルの全体で示す形に）と、省略（原稿の画像）を加えたもので、逐語の翻訳ではない。3-7 節の SDF と 4-1 節の launch file のコードは、上の変更を除いて原稿のコードのとおりである（launch file は Setting Up The URDF の章のものの既定のファイル名を原稿のとおりに変えたもの）。</p>
+      <p>振る舞いを確かめたソース（どれもコードは抜粋していない。5-3 節のエラーの表示は、作成時の環境での実行の表示である）: <code>urdf</code> が読むための部品を選ぶことは <code>ros2/urdf</code> の <code>jazzy</code> ブランチ（2.10.1。BSD）の <code>urdf/src/model.cpp</code> で、<code>sdformat_urdf</code> が根の要素が <code>&lt;sdf&gt;</code> の記述を引き受けること・変換の制約・link の重さと色の写し方・joint の種類の写し方は <code>ros/sdformat_urdf</code> の <code>jazzy</code> ブランチ（apt の版 1.0.2 とソースは同じ。Apache-2.0）の <code>src/sdformat_urdf_plugin.cpp</code>・<code>src/sdformat_urdf.cpp</code>・<code>README.md</code> で、<code>joint_state_publisher</code> が SDF を読むことと範囲の読み方は Jazzy の apt の版の <code>joint_state_publisher</code>（2.4.3。BSD-3-Clause）の <code>joint_state_publisher.py</code> で、スライダーの割り当ての計算は <code>joint_state_publisher_gui</code>（2.4.3。BSD）の <code>joint_state_publisher_gui.py</code> で、記述を <code>urdf</code> に渡して読むこと・読めないときの表示・受け取った記述をそのまま <code>/robot_description</code> に配ることは <code>ros/robot_state_publisher</code> の <code>jazzy</code> ブランチ（3.3.4。BSD）の <code>src/robot_state_publisher.cpp</code> で、根の link の慣性の警告の条件は <code>ros/kdl_parser</code> の <code>jazzy</code> ブランチ（2.11.0。BSD）の <code>kdl_parser/src/kdl_parser.cpp</code> で確かめた。<code>&lt;inertial&gt;</code> の無い link の既定の重さと、<code>pose</code> の数の並びは、Jazzy の apt の版の libsdformat（14.9.0。Apache-2.0）の Python の束縛で、3-7 節の SDF を読んで確かめた。<code>&lt;must_be_base_link&gt;</code>・色・<code>relative_to</code> の既定の意味は、同じ libsdformat が <code>gz sdf -d 1.8</code> で表示する SDF の仕様の説明で確かめた。手引きの最後の形の SDF と launch file は、<code>ros-navigation/navigation2_tutorials</code> の <code>jazzy</code> ブランチ（コミット <code>f3bd892</code>）の <code>sam_bot_description</code>（Apache-2.0）で、次の章でスライダーの窓を使わなくなることは、Nav2 の原稿の <code>odom/setup_odom_gz.md</code>（コミット <code>b22554c</code>）で確かめた。</p>
+      <p>公式の画像は使っておらず、図はこの教材で作った。</p>
+    </div>
+  </section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>Nav2 日本語ガイドは、Nav2 の公式の文書を基にした非公式の学習教材で、Nav2・ROS 2・Gazebo のプロジェクトや Microsoft とは関係がない。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>（出典の文書から引き継いだ部分は、それぞれのライセンスに従う）。</p>
+  <p>この教材は、作成者の指示のもとで、Anthropic の AI である Claude（Claude Code）が作成した。</p>
+  <p>Nav2・TurtleBot・ROS・Gazebo・Ubuntu・Windows などの名前は、それぞれの持ち主の商標でありうる。</p>
+</div></footer>
+</body>
+</html>
