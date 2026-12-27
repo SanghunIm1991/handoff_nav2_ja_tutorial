@@ -69,10 +69,10 @@ dpkg-query -W -f='${Version}\n' 'ros-jazzy-nav2-*' ros-jazzy-navigation2 | cut -
 
 ## CSS を直したとき
 
-- `pages-html-page` スキルの `static-checks.sh` は、ページの `<style>` だけを見る。`assets/site.css` のクラスは、すべてのページと Markdown の枠（`_layouts/`）を横断して、使われているかを確かめる（使われていないクラスは消す）。
+- `pages-html-page` スキルの `static-checks.sh` は、ページの `<style>` だけを見る。`assets/site.css` のクラスは、`--shared-css` で、すべてのページと Markdown の枠（`_layouts/`）を横断して、使われているかを確かめる（使われていないクラスは消す）。
 
 ```bash
-for c in $(perl -0777 -pe 's{/\*.*?\*/}{}gs; s/\{[^}]*\}/ /g' assets/site.css | grep -oE '\.[A-Za-z][A-Za-z0-9_-]*' | sed 's/^\.//' | sort -u); do grep -qE "class=\"([^\"]* )?$c( [^\"]*)?\"" *.html _layouts/*.html || echo ".$c"; done
+bash ~/.claude/skills/pages-html-page/references/static-checks.sh --shared-css assets/site.css *.html _layouts/*.html
 ```
 
 - 見た目を変えるつもりの無い整理（ファイルへの切り出しなど）では、前後の CSS を「セレクタ | 宣言」の 1 件ずつに分解して比べ、違いが意図したものだけかを確かめる（2026-11-21 の切り出しでは、Quickstart の 223 件が一致した）。

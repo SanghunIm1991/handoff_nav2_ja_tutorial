@@ -51,7 +51,7 @@ Nav2 の公式の文書（https://docs.nav2.org/ ）を、日本語の学習教�
 - **置き場所**: Pages はブランチの直下から公開する。サイトに載せるもの（本文・Tips・用語集 `glossary.md`・共通の CSS `assets/`）は直下の側に、開発の記録（QA 表 `docs/qa_log.md`・作業計画 `docs/work_plan.md`・調べ方と確かめ方の知見 `docs/verification_notes.md`・書き方の決まり `docs/writing_rules.md`）は `docs/` に置く。`_config.yml` の `exclude` で `CLAUDE.md`・`README.md`（リポジトリの画面向けの案内）・`docs/`・`notes/`・`tools/` をサイトから外す。新しく開発用のファイルやフォルダを足したら、`exclude` にも足す。
 - **ファイル名**: 教材のページは `<2 桁の読む順番>_<元にした公式の原稿のファイル名>.html`（例: `01_quickstart.html`）。公式に対応するページが無いものは、中身を表す短い英語にする（例: `00_setup.html`）。トップは `index.html`。途中にページを足すときは番号を振り直す（作成中にリンクが壊れることは許容し、まとまったところでユーザーがリンクを確かめる）。
 - **見た目の確認**: 試作ページは作らず、Pages で公開したページをユーザーが見る。
-- HTML のページの器は `pages-html-page` スキル、図解のページの中身は `tech-explainer-page` スキル、見た目の方向は `frontend-design` スキルに従う。
+- サイト全体の作りと Markdown のページの載せ方は `github-pages-site` スキル、HTML のページの器は `pages-html-page` スキル、図解のページの中身は `tech-explainer-page` スキル、見た目の方向は `frontend-design` スキルに従う。
 - Markdown のページは Jekyll で変換されるので、GitHub の画面とは表示が違う。mermaid と数式（`$…$`）は既定では描かれず、`.md` へのリンクは `.html` で書く必要がありうる。Markdown のページに mermaid・数式を置く前に、どう描くかを決めて QA 表に残す（`markdown-mermaid` スキルの罠は、採用した描き方で確かめ直す）。
 - **症状から引くページ**: 困ったときの入口として、症状から原因の候補と該当する節を引くページを置く。項目は、ユーザーが学習中に実際に困ったことだけから作り、想定では書かない（膨れ上がるのを避けるため）。
 - **逆輸入の候補**: Pages の器で工夫したこと・つまずいたことは、ほかの教材に戻せる形（何を、なぜ）で QA 表に残す。
